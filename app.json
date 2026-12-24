@@ -13,7 +13,7 @@
     "android": {
       "package": "com.abdulrehmantraders.stockbook",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#12382D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,6 +27,12 @@
       "expo-font",
       "expo-sharing",
       "expo-dev-client"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "0d7d34d6-8355-45c7-9f0b-9ad1e35cfd22"
+      }
+    },
+    "owner": "arthur_morgan_1899"
   }
 }

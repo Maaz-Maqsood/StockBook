@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { Language } from "../types/ledger";
 import type { ThemeMode } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
@@ -31,10 +31,10 @@ export function ScreenHeader({
   return (
     <View style={[styles.container, isUrdu && styles.rtl]}>
       <View style={styles.brandMark}>
-        <MaterialCommunityIcons
-          name="storefront-outline"
-          size={23}
-          color={colors.gold}
+        <Image
+          source={require("../../assets/icon.png")}
+          style={styles.brandLogo}
+          resizeMode="contain"
         />
       </View>
       <View style={styles.titleBlock}>
@@ -107,10 +107,13 @@ function createStyles(colors: import("../theme/colors").ThemeColors) {
     width: 44,
     height: 44,
     borderRadius: 15,
-    backgroundColor: "rgba(255,255,255,0.12)",
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
+  },
+  brandLogo: {
+    width: 44,
+    height: 44,
   },
   titleBlock: { flex: 1 },
   title: { color: "#FFFFFF", fontSize: 20, fontWeight: "800" },
