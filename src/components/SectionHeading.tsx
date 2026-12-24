@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 import type { Language } from "../types/ledger";
-import { colors } from "../theme/colors";
+import type { ThemeColors } from "../theme/colors";
+import { useThemeStyles } from "../theme/ThemeContext";
+import { urduFontFamily } from "../theme/typography";
 
 type Props = {
   title: string;
@@ -10,19 +12,33 @@ type Props = {
 };
 
 export function SectionHeading({ title, eyebrow, language, action }: Props) {
+  const styles = useThemeStyles(createStyles);
   const isUrdu = language === "ur";
   return (
     <View style={[styles.row, isUrdu && styles.rtl]}>
       <View style={styles.copy}>
-        {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-        <Text style={[styles.title, isUrdu && styles.rtlText]}>{title}</Text>
+        {eyebrow ? (
+          <Text style={[styles.eyebrow, isUrdu && styles.rtlText]}>
+            {eyebrow}
+          </Text>
+        ) : null}
+        <Text
+          style={[
+            styles.title,
+            isUrdu && styles.rtlText,
+            isUrdu && styles.rtlTitle,
+          ]}
+        >
+          {title}
+        </Text>
       </View>
       {action}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -41,5 +57,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: { color: colors.text, fontSize: 17, fontWeight: "800" },
-  rtlText: { textAlign: "right", writingDirection: "rtl" },
-});
+  rtlText: {
+    fontFamily: urduFontFamily,
+    textAlign: "right",
+    writingDirection: "rtl",
+    lineHeight: 22,
+  },
+  rtlTitle: { lineHeight: 30 },
+  });
+}

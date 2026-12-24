@@ -1,12 +1,9 @@
-import type {
-  SalePriceItem,
-  StockItem,
-  Transaction,
-} from "../types/ledger";
+import type { SalePriceItem, StockItem, Transaction } from "../types/ledger";
 
 export const STORAGE_KEY = "@stock_ledger_transactions";
 export const LANGUAGE_KEY = "@stock_ledger_language";
 export const LOW_STOCK_KEY = "@stock_ledger_low_stock_levels";
+export const THEME_KEY = "@stock_ledger_theme";
 
 export const seedTransactions: Transaction[] = [
   {
@@ -38,14 +35,26 @@ export const quantityOptions = [
 ];
 
 export function formatPKR(value: number) {
-  return `Rs. ${Math.round(value).toLocaleString("en-PK")}`;
+  return `\u2066Rs. ${Math.round(value).toLocaleString("en-PK")}\u2069`;
 }
 
 export function formatNumber(value: number, digits = 1) {
-  return value.toLocaleString("en-PK", {
+  const formatted = value.toLocaleString("en-PK", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
+  return `\u2066${formatted}\u2069`;
+}
+
+export function formatDisplayDate(value: string, short = false) {
+  const [year, month, day] = value.split("-");
+  const formatted = short ? `${day}/${month}` : `${day}/${month}/${year}`;
+  return `\u2066${formatted}\u2069`;
+}
+
+export function formatInputDate(value: string) {
+  const [year, month, day] = value.split("-");
+  return `${day}/${month}/${year}`;
 }
 
 export function today() {
@@ -189,8 +198,7 @@ export function calculateSaleProfit(
     .sort((a, b) => `${a.date}-${a.id}`.localeCompare(`${b.date}-${b.id}`))
     .filter(
       (entry) =>
-        `${entry.date}-${entry.id}` <=
-        `${transaction.date}-${transaction.id}`,
+        `${entry.date}-${entry.id}` <= `${transaction.date}-${transaction.id}`,
     );
 
   let quantity = 0;

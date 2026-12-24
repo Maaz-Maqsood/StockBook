@@ -2,8 +2,10 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { displayItemName, type Translate } from "../data/translations";
 import type { Language, Transaction } from "../types/ledger";
-import { colors } from "../theme/colors";
-import { formatNumber, formatPKR } from "../utils/ledger";
+import type { ThemeColors } from "../theme/colors";
+import { useTheme, useThemeStyles } from "../theme/ThemeContext";
+import { formatDisplayDate, formatNumber, formatPKR } from "../utils/ledger";
+import { urduFontFamily } from "../theme/typography";
 
 type Props = {
   transaction: Transaction;
@@ -22,12 +24,16 @@ export function TransactionRow({
   onEdit,
   onDelete,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const purchase = transaction.type === "purchase";
   const isUrdu = language === "ur";
   return (
     <View style={styles.card}>
       <View style={[styles.main, isUrdu && styles.rtl]}>
-        <View style={[styles.iconBox, purchase ? styles.purchase : styles.sale]}>
+        <View
+          style={[styles.iconBox, purchase ? styles.purchase : styles.sale]}
+        >
           <MaterialCommunityIcons
             name={purchase ? "arrow-bottom-left" : "arrow-top-right"}
             size={20}
@@ -40,14 +46,24 @@ export function TransactionRow({
               {displayItemName(transaction.item, language)}
             </Text>
             <Text style={[styles.amount, !purchase && styles.saleAmount]}>
-              {purchase ? "+" : "−"}{formatPKR(transaction.amount)}
+              {purchase ? "+" : "−"}
+              {formatPKR(transaction.amount)}
             </Text>
           </View>
           <Text style={[styles.meta, isUrdu && styles.rtlText]}>
-            {purchase ? t("purchase") : t("sale")}  ·  {formatNumber(transaction.quantityKg)} {t("kg")}  ·  {formatPKR(transaction.ratePer40)} / {isUrdu ? t("maund") : "40 KG"}  ·  {transaction.date}
+            {purchase ? t("purchase") : t("sale")} ·{" "}
+            {formatNumber(transaction.quantityKg)} {t("kg")} ·{" "}
+            {formatPKR(transaction.ratePer40)} / {isUrdu ? t("maund") : "40 KG"}{" "}
+            · {formatDisplayDate(transaction.date)}
           </Text>
           {profit !== undefined && (
-            <Text style={[styles.profit, { color: profit >= 0 ? colors.green : colors.red }, isUrdu && styles.rtlText]}>
+            <Text
+              style={[
+                styles.profit,
+                { color: profit >= 0 ? colors.green : colors.red },
+                isUrdu && styles.rtlText,
+              ]}
+            >
               {t("profitLoss")}: {formatPKR(profit)}
             </Text>
           )}
@@ -55,42 +71,83 @@ export function TransactionRow({
       </View>
       <View style={[styles.actions, isUrdu && styles.rtl]}>
         <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
-          <MaterialCommunityIcons name="pencil-outline" size={15} color={colors.green} />
-          <Text style={styles.editText}>{t("edit")}</Text>
+          <MaterialCommunityIcons
+            name="pencil-outline"
+            size={15}
+            color={colors.green}
+          />
+          <Text style={[styles.editText, isUrdu && styles.rtlText]}>
+            {t("edit")}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.actionButton} onPress={onDelete}>
-          <MaterialCommunityIcons name="trash-can-outline" size={15} color={colors.red} />
-          <Text style={styles.deleteText}>{t("delete")}</Text>
+          <MaterialCommunityIcons
+            name="trash-can-outline"
+            size={15}
+            color={colors.red}
+          />
+          <Text style={[styles.deleteText, isUrdu && styles.rtlText]}>
+            {t("delete")}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: 17,
     padding: 13,
     marginBottom: 9,
     borderWidth: 1,
-    borderColor: "rgba(25,55,42,0.05)",
+    borderColor: colors.line,
   },
   main: { flexDirection: "row", alignItems: "center" },
   rtl: { flexDirection: "row-reverse" },
-  iconBox: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", marginRight: 11 },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 11,
+  },
   purchase: { backgroundColor: colors.greenSoft },
   sale: { backgroundColor: colors.redSoft },
   details: { flex: 1 },
-  titleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 6 },
+  titleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 6,
+  },
   itemName: { color: colors.text, fontWeight: "800", fontSize: 14 },
-  rtlText: { textAlign: "right", writingDirection: "rtl" },
+  rtlText: {
+    fontFamily: urduFontFamily,
+    textAlign: "right",
+    writingDirection: "rtl",
+    lineHeight: 22,
+  },
   amount: { color: colors.green, fontWeight: "800", fontSize: 13 },
   saleAmount: { color: colors.red },
   meta: { color: colors.muted, fontSize: 10, marginTop: 4 },
   profit: { fontSize: 10, fontWeight: "700", marginTop: 5 },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: 12, marginTop: 8 },
-  actionButton: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 2 },
+  actions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 12,
+    marginTop: 8,
+  },
+  actionButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingVertical: 2,
+  },
   editText: { color: colors.green, fontWeight: "700", fontSize: 10 },
   deleteText: { color: colors.red, fontWeight: "700", fontSize: 10 },
-});
+  });
+}

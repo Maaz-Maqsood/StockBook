@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import type { Language, Transaction } from "../types/ledger";
+import type { ThemeMode } from "../theme/colors";
 import {
   calculateSalePriceIndex,
   calculateStock,
@@ -10,6 +11,7 @@ import {
   normalizeDate,
   seedTransactions,
   STORAGE_KEY,
+  THEME_KEY,
 } from "../utils/ledger";
 
 export function useLedger() {
@@ -20,6 +22,8 @@ export function useLedger() {
   const [loaded, setLoaded] = useState(false);
   const [minimumLevels, setMinimumLevels] = useState<Record<string, number>>({});
   const [minimumLevelsLoaded, setMinimumLevelsLoaded] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>("light");
+  const [themeLoaded, setThemeLoaded] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((value) => {
@@ -50,6 +54,17 @@ export function useLedger() {
   useEffect(() => {
     if (languageLoaded) AsyncStorage.setItem(LANGUAGE_KEY, language);
   }, [language, languageLoaded]);
+
+  useEffect(() => {
+    AsyncStorage.getItem(THEME_KEY).then((value) => {
+      if (value === "light" || value === "dark") setThemeMode(value);
+      setThemeLoaded(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (themeLoaded) AsyncStorage.setItem(THEME_KEY, themeMode);
+  }, [themeMode, themeLoaded]);
 
   useEffect(() => {
     AsyncStorage.getItem(LOW_STOCK_KEY).then((value) => {
@@ -128,6 +143,8 @@ export function useLedger() {
     lowStockItems,
     language,
     setLanguage,
+    themeMode,
+    setThemeMode,
     saveTransaction,
     setMinimumLevel,
     deleteTransaction: (transaction: Transaction) =>

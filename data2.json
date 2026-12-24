@@ -1,7 +1,7 @@
 {
   "ledger": {
     "buyer_side": {
-      "firm_name": "Abdul Rehman Traders",
+      "firm_name": "Abdul",
       "commodity": "Cotton",
       "rate_per_maund": 9500,
       "gross_amount": 267662.25,

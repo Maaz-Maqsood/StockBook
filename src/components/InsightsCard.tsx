@@ -2,8 +2,14 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import { displayItemName, type Translate } from "../data/translations";
 import type { Language, SalePriceItem, Transaction } from "../types/ledger";
-import { colors } from "../theme/colors";
-import { calculateSaleProfit, formatPKR } from "../utils/ledger";
+import type { ThemeColors } from "../theme/colors";
+import { useTheme, useThemeStyles } from "../theme/ThemeContext";
+import { urduFontFamily } from "../theme/typography";
+import {
+  calculateSaleProfit,
+  formatDisplayDate,
+  formatPKR,
+} from "../utils/ledger";
 
 type Props = {
   transactions: Transaction[];
@@ -12,7 +18,14 @@ type Props = {
   t: Translate;
 };
 
-export function InsightsCard({ transactions, salePriceIndex, language, t }: Props) {
+export function InsightsCard({
+  transactions,
+  salePriceIndex,
+  language,
+  t,
+}: Props) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const isUrdu = language === "ur";
   const realizedProfit = transactions
     .filter((entry) => entry.type === "sale")
@@ -21,7 +34,9 @@ export function InsightsCard({ transactions, salePriceIndex, language, t }: Prop
   return (
     <View style={styles.card}>
       <View style={[styles.profitPanel, isUrdu && styles.rtl]}>
-        <View style={[styles.profitIcon, realizedProfit < 0 && styles.lossIcon]}>
+        <View
+          style={[styles.profitIcon, realizedProfit < 0 && styles.lossIcon]}
+        >
           <MaterialCommunityIcons
             name={realizedProfit < 0 ? "trending-down" : "trending-up"}
             size={20}
@@ -29,25 +44,45 @@ export function InsightsCard({ transactions, salePriceIndex, language, t }: Prop
           />
         </View>
         <View style={styles.profitCopy}>
-          <Text style={[styles.profitLabel, isUrdu && styles.rtlText]}>{t("realizedProfit")}</Text>
-          <Text style={[styles.profitCaption, isUrdu && styles.rtlText]}>{isUrdu ? "تمام درج شدہ فروخت" : "Across recorded sales"}</Text>
+          <Text style={[styles.profitLabel, isUrdu && styles.rtlText]}>
+            {t("realizedProfit")}
+          </Text>
+          <Text style={[styles.profitCaption, isUrdu && styles.rtlText]}>
+            {isUrdu ? "تمام درج شدہ فروخت" : "Across recorded sales"}
+          </Text>
         </View>
-        <Text style={[styles.profitValue, { color: realizedProfit < 0 ? colors.red : colors.greenBright }]}>
+        <Text
+          style={[
+            styles.profitValue,
+            { color: realizedProfit < 0 ? colors.red : colors.greenBright },
+          ]}
+        >
           {formatPKR(realizedProfit)}
         </Text>
       </View>
 
       <View style={styles.trendArea}>
         <View style={[styles.trendHeading, isUrdu && styles.rtl]}>
-          <MaterialCommunityIcons name="chart-timeline-variant" size={16} color={colors.green} />
-          <Text style={[styles.trendTitle, isUrdu && styles.rtlText]}>{t("saleTrend")}</Text>
+          <MaterialCommunityIcons
+            name="chart-timeline-variant"
+            size={16}
+            color={colors.green}
+          />
+          <Text style={[styles.trendTitle, isUrdu && styles.rtlText]}>
+            {t("saleTrend")}
+          </Text>
         </View>
         {salePriceIndex.length === 0 ? (
-          <Text style={[styles.emptyHint, isUrdu && styles.rtlText]}>{t("noTrend")}</Text>
+          <Text style={[styles.emptyHint, isUrdu && styles.rtlText]}>
+            {t("noTrend")}
+          </Text>
         ) : (
           salePriceIndex.slice(0, 3).map((item) => {
             const records = [...item.records].reverse().slice(-5);
-            const max = Math.max(...records.map((record) => record.ratePer40), 1);
+            const max = Math.max(
+              ...records.map((record) => record.ratePer40),
+              1,
+            );
             return (
               <View key={item.item} style={styles.series}>
                 <View style={[styles.seriesHeader, isUrdu && styles.rtl]}>
@@ -65,11 +100,15 @@ export function InsightsCard({ transactions, salePriceIndex, language, t }: Prop
                         <View
                           style={[
                             styles.bar,
-                            { height: `${Math.max(14, (record.ratePer40 / max) * 100)}%` },
+                            {
+                              height: `${Math.max(14, (record.ratePer40 / max) * 100)}%`,
+                            },
                           ]}
                         />
                       </View>
-                      <Text style={styles.barDate}>{record.date.slice(5)}</Text>
+                      <Text style={styles.barDate}>
+                        {formatDisplayDate(record.date, true)}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -82,28 +121,83 @@ export function InsightsCard({ transactions, salePriceIndex, language, t }: Prop
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.forest, borderRadius: 19, padding: 14, marginBottom: 5 },
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+  card: {
+    backgroundColor: colors.forest,
+    borderRadius: 19,
+    padding: 14,
+    marginBottom: 5,
+  },
   rtl: { flexDirection: "row-reverse" },
-  rtlText: { textAlign: "right", writingDirection: "rtl" },
-  profitPanel: { minHeight: 55, flexDirection: "row", alignItems: "center", gap: 9 },
-  profitIcon: { width: 36, height: 36, borderRadius: 13, backgroundColor: "rgba(81,183,136,0.15)", alignItems: "center", justifyContent: "center" },
+  rtlText: {
+    fontFamily: urduFontFamily,
+    textAlign: "right",
+    writingDirection: "rtl",
+    lineHeight: 22,
+  },
+  profitPanel: {
+    minHeight: 55,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+  profitIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 13,
+    backgroundColor: "rgba(81,183,136,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   lossIcon: { backgroundColor: "rgba(184,80,69,0.18)" },
   profitCopy: { flex: 1 },
-  profitLabel: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
-  profitCaption: { color: "#AFC7B8", fontSize: 9, marginTop: 3 },
+  profitLabel: { color: colors.white, fontSize: 11, fontWeight: "800" },
+  profitCaption: { color: colors.forestMuted, fontSize: 9, marginTop: 3 },
   profitValue: { fontSize: 15, fontWeight: "800" },
-  trendArea: { borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.14)", marginTop: 12, paddingTop: 11 },
+  trendArea: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.14)",
+    marginTop: 12,
+    paddingTop: 11,
+  },
   trendHeading: { flexDirection: "row", alignItems: "center", gap: 6 },
-  trendTitle: { color: "#D8E6DC", fontSize: 10, fontWeight: "700" },
-  emptyHint: { color: "#AFC7B8", fontSize: 10, marginTop: 11 },
+  trendTitle: { color: colors.forestText, fontSize: 10, fontWeight: "700" },
+  emptyHint: { color: colors.forestMuted, fontSize: 10, marginTop: 11 },
   series: { marginTop: 10 },
-  seriesHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  seriesName: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
+  seriesHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  seriesName: { color: colors.white, fontSize: 10, fontWeight: "800" },
   latestPrice: { color: colors.gold, fontSize: 10, fontWeight: "800" },
-  bars: { flexDirection: "row", alignItems: "flex-end", gap: 8, height: 55, marginTop: 5 },
-  barColumn: { flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end" },
-  barTrack: { width: "100%", flex: 1, justifyContent: "flex-end", alignItems: "center" },
-  bar: { width: "42%", minWidth: 8, maxWidth: 18, borderRadius: 5, backgroundColor: colors.greenBright },
-  barDate: { color: "#AFC7B8", fontSize: 8, marginTop: 3 },
-});
+  bars: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    height: 55,
+    marginTop: 5,
+  },
+  barColumn: {
+    flex: 1,
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+  barTrack: {
+    width: "100%",
+    flex: 1,
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
+  bar: {
+    width: "42%",
+    minWidth: 8,
+    maxWidth: 18,
+    borderRadius: 5,
+    backgroundColor: colors.greenBright,
+  },
+  barDate: { color: colors.forestMuted, fontSize: 8, marginTop: 3 },
+  });
+}

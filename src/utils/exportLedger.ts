@@ -16,7 +16,15 @@ export async function exportLedger(
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   if (format === "csv") {
     const rows = [
-      ["Date", "Type", "Item", "Quantity (KG)", "Rate / 40 KG", "Rate / 100 KG", "Total (PKR)"],
+      [
+        "Date",
+        "Type",
+        "Item",
+        "Quantity (KG)",
+        "Rate / 40 KG",
+        "Rate / 100 KG",
+        "Total (PKR)",
+      ],
       ...transactions.map((entry) => [
         entry.date,
         entry.type,
@@ -43,9 +51,5 @@ export async function exportLedger(
     null,
     2,
   );
-  await saveFile(
-    `stockbook-backup-${stamp}.json`,
-    backup,
-    "application/json",
-  );
+  await saveFile(`stockbook-backup-${stamp}.json`, backup, "application/json");
 }

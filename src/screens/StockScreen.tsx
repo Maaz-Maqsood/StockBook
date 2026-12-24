@@ -6,7 +6,9 @@ import { MinimumLevelModal } from "../components/MinimumLevelModal";
 import { SectionHeading } from "../components/SectionHeading";
 import type { Translate } from "../data/translations";
 import type { Language, StockItem } from "../types/ledger";
-import { colors } from "../theme/colors";
+import type { ThemeColors } from "../theme/colors";
+import { useTheme, useThemeStyles } from "../theme/ThemeContext";
+import { urduFontFamily } from "../theme/typography";
 import { formatNumber, formatPKR } from "../utils/ledger";
 
 type Props = {
@@ -26,6 +28,8 @@ export function StockScreen({
   lowStockItems,
   onSetMinimumLevel,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
   const [editingItem, setEditingItem] = useState<StockItem | null>(null);
   const isUrdu = language === "ur";
   const visibleStock = [
@@ -38,40 +42,86 @@ export function StockScreen({
     ),
   ];
   const totalKg = stock.reduce((sum, item) => sum + item.quantityKg, 0);
-  const totalValue = stock.reduce((sum, item) => sum + item.quantityKg * item.averagePerKg, 0);
+  const totalValue = stock.reduce(
+    (sum, item) => sum + item.quantityKg * item.averagePerKg,
+    0,
+  );
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
       <View style={[styles.intro, isUrdu && styles.rtl]}>
-        <View style={styles.icon}><MaterialCommunityIcons name="warehouse" size={23} color={colors.gold} /></View>
+        <View style={styles.icon}>
+          <MaterialCommunityIcons
+            name="warehouse"
+            size={23}
+            color={colors.gold}
+          />
+        </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, isUrdu && styles.rtlText]}>{t("stockList")}</Text>
-          <Text style={[styles.subtitle, isUrdu && styles.rtlText]}>{stock.length} {t("items")}</Text>
+          <Text
+            style={[
+              styles.title,
+              isUrdu && styles.rtlText,
+              isUrdu && styles.rtlTitle,
+            ]}
+          >
+            {t("stockList")}
+          </Text>
+          <Text style={[styles.subtitle, isUrdu && styles.rtlText]}>
+            {stock.length} {t("items")}
+          </Text>
         </View>
       </View>
       <View style={[styles.overview, isUrdu && styles.rtl]}>
         <View>
-          <Text style={[styles.label, isUrdu && styles.rtlText]}>{t("totalStock")}</Text>
-          <Text style={styles.number}>{formatNumber(totalKg)} {isUrdu ? "کلو" : "KG"}</Text>
+          <Text style={[styles.label, isUrdu && styles.rtlText]}>
+            {t("totalStock")}
+          </Text>
+          <Text style={styles.number}>
+            {formatNumber(totalKg)} {isUrdu ? "کلو" : "KG"}
+          </Text>
         </View>
         <View style={styles.divider} />
         <View>
-          <Text style={[styles.label, isUrdu && styles.rtlText]}>{t("stockValue")}</Text>
+          <Text style={[styles.label, isUrdu && styles.rtlText]}>
+            {t("stockValue")}
+          </Text>
           <Text style={styles.number}>{formatPKR(totalValue)}</Text>
         </View>
       </View>
       {lowStockItems.length > 0 && (
         <View style={[styles.alert, isUrdu && styles.rtl]}>
-          <MaterialCommunityIcons name="alert-circle-outline" size={19} color={colors.red} />
+          <MaterialCommunityIcons
+            name="alert-circle-outline"
+            size={19}
+            color={colors.red}
+          />
           <View style={styles.alertText}>
-            <Text style={[styles.alertTitle, isUrdu && styles.rtlText]}>{t("lowStockAlert")}</Text>
+            <Text style={[styles.alertTitle, isUrdu && styles.rtlText]}>
+              {t("lowStockAlert")}
+            </Text>
             <Text style={[styles.alertCaption, isUrdu && styles.rtlText]}>
-              {t("lowStockCount").replace("{count}", String(lowStockItems.length))}
+              {t("lowStockCount").replace(
+                "{count}",
+                String(lowStockItems.length),
+              )}
             </Text>
           </View>
-          <MaterialCommunityIcons name={isUrdu ? "arrow-left" : "arrow-right"} size={16} color={colors.red} />
+          <MaterialCommunityIcons
+            name={isUrdu ? "arrow-left" : "arrow-right"}
+            size={16}
+            color={colors.red}
+          />
         </View>
       )}
-      <SectionHeading title={t("itemPrices")} eyebrow={t("byCommodity")} language={language} />
+      <SectionHeading
+        title={t("itemPrices")}
+        eyebrow={t("byCommodity")}
+        language={language}
+      />
       {visibleStock.map((item) => {
         const key = item.item.trim().toLowerCase();
         const minimumLevel = minimumLevels[key] || 0;
@@ -89,16 +139,28 @@ export function StockScreen({
       })}
       {visibleStock.length === 0 && (
         <View style={styles.empty}>
-          <MaterialCommunityIcons name="package-variant-closed" size={35} color={colors.green} />
-          <Text style={styles.emptyTitle}>{isUrdu ? "ابھی اسٹاک موجود نہیں" : "Your inventory is empty"}</Text>
-          <Text style={styles.emptyHint}>{isUrdu ? "اسٹاک شامل کرنے کے لیے خرید درج کریں۔" : "Add a purchase to start tracking stock."}</Text>
+          <MaterialCommunityIcons
+            name="package-variant-closed"
+            size={35}
+            color={colors.green}
+          />
+          <Text style={[styles.emptyTitle, isUrdu && styles.rtlText]}>
+            {isUrdu ? "ابھی اسٹاک موجود نہیں" : "Your inventory is empty"}
+          </Text>
+          <Text style={[styles.emptyHint, isUrdu && styles.rtlText]}>
+            {isUrdu
+              ? "اسٹاک شامل کرنے کے لیے خرید درج کریں۔"
+              : "Add a purchase to start tracking stock."}
+          </Text>
         </View>
       )}
       {editingItem && (
         <MinimumLevelModal
           key={editingItem.item}
           itemName={editingItem.item}
-          startingValue={minimumLevels[editingItem.item.trim().toLowerCase()] || 0}
+          startingValue={
+            minimumLevels[editingItem.item.trim().toLowerCase()] || 0
+          }
           language={language}
           t={t}
           onClose={() => setEditingItem(null)}
@@ -112,24 +174,71 @@ export function StockScreen({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.paper },
   content: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 24 },
   intro: { flexDirection: "row", alignItems: "center", marginBottom: 17 },
   rtl: { flexDirection: "row-reverse" },
-  icon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  icon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: colors.forest,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
   title: { color: colors.text, fontWeight: "800", fontSize: 21 },
-  rtlText: { textAlign: "right", writingDirection: "rtl" },
+  rtlText: {
+    fontFamily: urduFontFamily,
+    textAlign: "right",
+    writingDirection: "rtl",
+    lineHeight: 22,
+  },
+  rtlTitle: { lineHeight: 34 },
   subtitle: { color: colors.muted, fontSize: 11, marginTop: 3 },
-  overview: { backgroundColor: colors.forest, borderRadius: 20, padding: 17, flexDirection: "row", justifyContent: "space-around", alignItems: "center" },
-  label: { color: "#BFD1C5", fontSize: 10, marginBottom: 5 },
-  number: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  overview: {
+    backgroundColor: colors.forest,
+    borderRadius: 20,
+    padding: 17,
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+  },
+  label: { color: colors.forestText, fontSize: 10, marginBottom: 5 },
+  number: { color: colors.white, fontSize: 16, fontWeight: "800" },
   divider: { width: 1, height: 34, backgroundColor: "rgba(255,255,255,0.2)" },
-  alert: { flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: "#F9EAE5", borderRadius: 14, padding: 12, marginTop: 12 },
+  alert: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    backgroundColor: colors.redSurface,
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 12,
+  },
   alertText: { flex: 1 },
   alertTitle: { color: colors.red, fontSize: 11, fontWeight: "800" },
-  alertCaption: { color: "#9E6C62", fontSize: 10, marginTop: 2 },
-  empty: { alignItems: "center", paddingVertical: 35, paddingHorizontal: 20, borderRadius: 20, backgroundColor: colors.card },
-  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 10 },
-  emptyHint: { color: colors.muted, fontSize: 11, textAlign: "center", marginTop: 5 },
-});
+  alertCaption: { color: colors.redMuted, fontSize: 10, marginTop: 2 },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 35,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+  },
+  emptyTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800",
+    marginTop: 10,
+  },
+  emptyHint: {
+    color: colors.muted,
+    fontSize: 11,
+    textAlign: "center",
+    marginTop: 5,
+  },
+  });
+}

@@ -10,7 +10,8 @@ import { DashboardScreen } from "./screens/DashboardScreen";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { StockScreen } from "./screens/StockScreen";
 import type { Screen, Transaction, TransactionType } from "./types/ledger";
-import { colors } from "./theme/colors";
+import { darkColors, lightColors } from "./theme/colors";
+import { ThemeProvider } from "./theme/ThemeContext";
 
 export function StockBookApp() {
   const {
@@ -21,14 +22,18 @@ export function StockBookApp() {
     lowStockItems,
     language,
     setLanguage,
+    themeMode,
+    setThemeMode,
     saveTransaction,
     deleteTransaction,
     setMinimumLevel,
   } = useLedger();
   const [screen, setScreen] = useState<Screen>("dashboard");
-  const [transactionType, setTransactionType] = useState<TransactionType | null>(null);
+  const [transactionType, setTransactionType] =
+    useState<TransactionType | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const t = getTranslator(language);
+  const themeColors = themeMode === "dark" ? darkColors : lightColors;
 
   const openForm = (type: TransactionType, transaction?: Transaction) => {
     setEditing(transaction || null);
@@ -55,14 +60,27 @@ export function StockBookApp() {
   };
 
   return (
-    <View style={styles.viewport}>
-      <View style={styles.app}>
-        <View style={styles.header}>
+    <ThemeProvider mode={themeMode}>
+    <View style={[styles.viewport, { backgroundColor: themeColors.background }]}>
+      <View
+        style={[
+          styles.app,
+          { backgroundColor: themeColors.paper, shadowColor: themeColors.shadow },
+        ]}
+      >
+        <View style={[styles.header, { backgroundColor: themeColors.forest }]}>
           <ScreenHeader
             language={language}
+            themeMode={themeMode}
+            t={t}
             title={t("brand")}
-            subtitle="Abdul Rehman Traders"
-            onToggleLanguage={() => setLanguage(language === "ur" ? "en" : "ur")}
+            subtitle={t("firmName")}
+            onToggleLanguage={() =>
+              setLanguage(language === "ur" ? "en" : "ur")
+            }
+            onToggleTheme={() =>
+              setThemeMode(themeMode === "dark" ? "light" : "dark")
+            }
           />
         </View>
         <View style={styles.body}>
@@ -123,24 +141,25 @@ export function StockBookApp() {
         )}
       </View>
     </View>
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  viewport: { flex: 1, backgroundColor: "#E6EBE4" },
+  viewport: { flex: 1, backgroundColor: lightColors.background },
   app: {
     flex: 1,
     width: "100%",
     maxWidth: 520,
     alignSelf: "center",
-    backgroundColor: colors.paper,
+    backgroundColor: lightColors.paper,
     overflow: "hidden",
-    shadowColor: "#18382B",
+    shadowColor: lightColors.shadow,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.12,
     shadowRadius: 28,
     elevation: 8,
   },
-  header: { backgroundColor: colors.forest, paddingTop: 22 },
+  header: { backgroundColor: lightColors.forest, paddingTop: 22 },
   body: { flex: 1 },
 });
