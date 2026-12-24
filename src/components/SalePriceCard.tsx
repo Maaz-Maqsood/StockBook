@@ -1,0 +1,62 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { StyleSheet, Text, View } from "react-native";
+import { displayItemName, type Translate } from "../data/translations";
+import type { Language, SalePriceItem } from "../types/ledger";
+import { colors } from "../theme/colors";
+import { formatPKR } from "../utils/ledger";
+
+type Props = { item: SalePriceItem; language: Language; t: Translate };
+
+export function SalePriceCard({ item, language, t }: Props) {
+  const isUrdu = language === "ur";
+  return (
+    <View style={styles.card}>
+      <View style={[styles.head, isUrdu && styles.rtl]}>
+        <View style={styles.iconBox}>
+          <MaterialCommunityIcons name="chart-line-variant" size={19} color={colors.green} />
+        </View>
+        <View style={styles.nameBlock}>
+          <Text style={[styles.itemName, isUrdu && styles.rtlText]}>
+            {displayItemName(item.item, language)}
+          </Text>
+          <Text style={[styles.caption, isUrdu && styles.rtlText]}>{t("averageSalePrice")}</Text>
+        </View>
+        <Text style={styles.average}>{formatPKR(item.averageRatePer40)}</Text>
+      </View>
+      <View style={styles.records}>
+        {item.records.map((record) => (
+          <View key={record.id} style={[styles.record, isUrdu && styles.rtl]}>
+            <Text style={styles.date}>{record.date}</Text>
+            <View style={styles.rateGroup}>
+              <Text style={styles.rate}>{formatPKR(record.ratePer40)} / {isUrdu ? t("maund") : "40 KG"}</Text>
+              {record.changePer40 !== null && (
+                <Text style={[styles.change, { color: record.changePer40 > 0 ? colors.green : record.changePer40 < 0 ? colors.red : colors.muted }]}>
+                  {t("changeFromPrevious")}: {record.changePer40 > 0 ? "+" : record.changePer40 < 0 ? "−" : ""}
+                  {formatPKR(Math.abs(record.changePer40))}
+                </Text>
+              )}
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.card, borderRadius: 18, padding: 15, marginBottom: 10, borderWidth: 1, borderColor: "rgba(25,55,42,0.05)" },
+  head: { flexDirection: "row", alignItems: "center" },
+  rtl: { flexDirection: "row-reverse" },
+  iconBox: { width: 39, height: 39, borderRadius: 13, backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center", marginRight: 10 },
+  nameBlock: { flex: 1 },
+  itemName: { color: colors.text, fontWeight: "800", fontSize: 14 },
+  rtlText: { textAlign: "right", writingDirection: "rtl" },
+  caption: { color: colors.muted, fontSize: 9, marginTop: 3 },
+  average: { color: colors.green, fontWeight: "800", fontSize: 13 },
+  records: { marginTop: 10 },
+  record: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 9, marginTop: 8 },
+  date: { color: colors.muted, fontSize: 10 },
+  rateGroup: { alignItems: "flex-end" },
+  rate: { color: colors.text, fontWeight: "700", fontSize: 11 },
+  change: { fontSize: 10, fontWeight: "800", marginTop: 2 },
+});

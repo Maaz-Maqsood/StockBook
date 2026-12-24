@@ -1,0 +1,30 @@
+{
+  "ledger": {
+    "buyer_side": {
+      "firm_name": "Abdul Rehman Traders",
+      "commodity": "Cotton",
+      "rate_per_maund": 9500,
+      "gross_amount": 267662.25,
+      "deductions": {
+        "labour_mazdoori": 2676.62,
+        "brokerage_brokeri": 401.52,
+        "tax": 803.00,
+        "dami": 4282.00,
+        "dami_tax": 513.00
+      },
+      "total_deductions": 8675.14,
+      "net_payable": 258987.11
+    },
+    "seller_side": {
+      "name": "Zafar",
+      "commodity": "Cotton",
+      "quantity_maunds": 28,
+      "quantity_kg": 7,
+      "total_weight_kg": 1127,
+      "rate_per_maund": 9500,
+      "gross_amount": 267662.25,
+      "total_deductions_applied": 8675.14,
+      "net_receivable": 258987.11
+    }
+  }
+}

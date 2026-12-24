@@ -1,0 +1,17 @@
+export const colors = {
+  ink: "#172A23",
+  forest: "#12382D",
+  forestDeep: "#0D2A22",
+  green: "#207454",
+  greenBright: "#51B788",
+  mint: "#DDF2E8",
+  paper: "#F5F4ED",
+  card: "#FFFFFF",
+  gold: "#E5BC6C",
+  text: "#1E3029",
+  muted: "#7A8981",
+  line: "#E5E9E1",
+  red: "#B85045",
+  redSoft: "#F8E8E4",
+  greenSoft: "#E7F3EC",
+};

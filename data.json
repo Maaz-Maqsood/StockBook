@@ -1,0 +1,18 @@
+{
+  "commodity": "Wheat",
+  "gross_weight": 1000,
+  "rate_per_40kg": 3500,
+  "gross_amount": 87500,
+  "calculations": {
+    "deduction_1_45_percent": {
+      "rate": 1.45,
+      "deduction_amount": 1268.75,
+      "net_amount": 86231.25
+    },
+    "deduction_15_percent": {
+      "rate": 15.0,
+      "deduction_amount": 13125.0,
+      "net_amount": 74375.0
+    }
+  }
+}
