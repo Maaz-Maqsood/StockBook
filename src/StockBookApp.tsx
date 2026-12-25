@@ -209,6 +209,7 @@ export function StockBookApp() {
             <ReportsScreen
               transactions={transactions}
               language={language}
+              businessName={businessName}
               t={t}
             />
           )}

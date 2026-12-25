@@ -1,6 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SectionHeading } from "../components/SectionHeading";
 import type { Translate } from "../data/translations";
 import type { Language, Transaction } from "../types/ledger";
@@ -15,14 +23,22 @@ import {
   normalizeDate,
   today,
 } from "../utils/ledger";
+import { buildReportPdfHtml, type ReportSummary } from "../utils/reportPdfHtml";
+import { exportReportPdf } from "../utils/reportPdf";
 
 type Props = {
   transactions: Transaction[];
   language: Language;
+  businessName: string;
   t: Translate;
 };
 
-export function ReportsScreen({ transactions, language, t }: Props) {
+export function ReportsScreen({
+  transactions,
+  language,
+  businessName,
+  t,
+}: Props) {
   const { colors } = useTheme();
   const styles = useThemeStyles(createStyles);
   const todayDate = today();
@@ -30,12 +46,13 @@ export function ReportsScreen({ transactions, language, t }: Props) {
     formatInputDate(`${todayDate.slice(0, 8)}01`),
   );
   const [toDate, setToDate] = useState(formatInputDate(todayDate));
+  const [pdfExporting, setPdfExporting] = useState(false);
   const isUrdu = language === "ur";
   const start = normalizeDate(fromDate);
   const end = normalizeDate(toDate);
   const validRange = Boolean(start && end && start <= end);
 
-  const summary = useMemo(() => {
+  const summary = useMemo<ReportSummary | null>(() => {
     if (!start || !end || start > end) return null;
     const entries = transactions.filter(
       (transaction) => transaction.date >= start && transaction.date <= end,
@@ -75,8 +92,28 @@ export function ReportsScreen({ transactions, language, t }: Props) {
       transactionCount: entries.length,
       start,
       end,
+      entries,
     };
   }, [transactions, start, end]);
+
+  const onExportPdf = async () => {
+    if (!summary || pdfExporting) return;
+    setPdfExporting(true);
+    try {
+      const html = buildReportPdfHtml({
+        businessName,
+        language,
+        summary,
+        t,
+      });
+      await exportReportPdf(html, `${businessName || t("brand")} · ${t("reports")}`);
+    } catch (error) {
+      console.error("Could not export report PDF.", error);
+      Alert.alert(t("pdfExportErrorTitle"), t("pdfExportErrorMessage"));
+    } finally {
+      setPdfExporting(false);
+    }
+  };
 
   return (
     <ScrollView
@@ -137,8 +174,38 @@ export function ReportsScreen({ transactions, language, t }: Props) {
         <>
           <Text style={[styles.periodCaption, isUrdu && styles.rtlText]}>
             {formatInputDate(summary.start)} – {formatInputDate(summary.end)} ·{" "}
-            {summary.transactionCount} {t("transactions")}
+            {summary.transactionCount}{" "}
+            {t(summary.transactionCount === 1 ? "transaction" : "transactions")}
           </Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`${t("exportPdf")}. ${t("exportPdfHint")}`}
+            accessibilityState={{ disabled: pdfExporting, busy: pdfExporting }}
+            disabled={pdfExporting}
+            style={[styles.pdfButton, pdfExporting && styles.pdfButtonDisabled, isUrdu && styles.rtl]}
+            onPress={onExportPdf}
+          >
+            <View style={styles.pdfIcon}>
+              <MaterialCommunityIcons
+                name={pdfExporting ? "progress-clock" : "file-pdf-box"}
+                size={22}
+                color={colors.white}
+              />
+            </View>
+            <View style={styles.pdfCopy}>
+              <Text style={[styles.pdfTitle, isUrdu && styles.rtlText]}>
+                {pdfExporting ? t("exportingPdf") : t("exportPdf")}
+              </Text>
+              <Text style={[styles.pdfHint, isUrdu && styles.rtlText]}>
+                {t("exportPdfHint")}
+              </Text>
+            </View>
+            <MaterialCommunityIcons
+              name={isUrdu ? "arrow-left" : "arrow-right"}
+              size={19}
+              color={colors.gold}
+            />
+          </TouchableOpacity>
           <View style={styles.metrics}>
             <MetricCard
               icon="basket-plus-outline"
@@ -302,6 +369,29 @@ function createStyles(colors: ThemeColors) {
       marginTop: 14,
       marginBottom: 8,
     },
+    pdfButton: {
+      minHeight: 66,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 11,
+      paddingHorizontal: 13,
+      paddingVertical: 10,
+      marginBottom: 10,
+      borderRadius: 16,
+      backgroundColor: colors.forest,
+    },
+    pdfButtonDisabled: { opacity: 0.7 },
+    pdfIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.green,
+    },
+    pdfCopy: { flex: 1, gap: 3 },
+    pdfTitle: { color: colors.white, fontSize: 12, fontWeight: "800" },
+    pdfHint: { color: colors.forestText, fontSize: 9, fontWeight: "600" },
     metrics: { flexDirection: "row", gap: 8 },
     metricCard: {
       flex: 1,
