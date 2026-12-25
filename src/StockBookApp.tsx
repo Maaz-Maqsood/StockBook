@@ -3,6 +3,7 @@ import { Alert, StyleSheet, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { BottomDock } from "./components/BottomDock";
 import { BusinessNameSetupModal } from "./components/BusinessNameSetupModal";
+import { RestoreBackupModal } from "./components/RestoreBackupModal";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { TransactionFormModal } from "./components/TransactionFormModal";
 import { getTranslator } from "./data/translations";
@@ -21,6 +22,7 @@ import type {
 import { darkColors, lightColors } from "./theme/colors";
 import { ThemeProvider } from "./theme/ThemeContext";
 import { parseLedgerBackup } from "./utils/parseLedgerBackup";
+import type { LedgerBackup } from "./utils/parseLedgerBackup";
 import { readPickedFile } from "./utils/readPickedFile";
 
 export function StockBookApp() {
@@ -51,6 +53,8 @@ export function StockBookApp() {
   const [businessNameEditorVisible, setBusinessNameEditorVisible] =
     useState(false);
   const [businessNameEditorSession, setBusinessNameEditorSession] = useState(0);
+  const [pendingBackup, setPendingBackup] = useState<LedgerBackup | null>(null);
+  const [restoringBackup, setRestoringBackup] = useState(false);
   const businessNameErrorShown = useRef(false);
   const t = getTranslator(language);
   const themeColors = themeMode === "dark" ? darkColors : lightColors;
@@ -115,31 +119,25 @@ export function StockBookApp() {
 
       const contents = await readPickedFile(asset.uri, asset.file);
       const backup = parseLedgerBackup(contents);
-      Alert.alert(
-        t("restoreConfirmTitle"),
-        t("restoreConfirmMessage").replace(
-          "{count}",
-          String(backup.transactions.length),
-        ),
-        [
-          { text: t("cancel"), style: "cancel" },
-          {
-            text: t("restoreConfirmAction"),
-            style: "destructive",
-            onPress: () => {
-              void restoreLedger(backup)
-                .then(() => Alert.alert(t("restoreSuccessTitle"), t("restoreSuccessMessage")))
-                .catch((error) => {
-                  console.error("Could not restore StockBook backup.", error);
-                  Alert.alert(t("restoreErrorTitle"), t("restoreErrorMessage"));
-                });
-            },
-          },
-        ],
-      );
+      setPendingBackup(backup);
     } catch (error) {
       console.error("Could not read StockBook backup.", error);
       Alert.alert(t("restoreErrorTitle"), t("restoreInvalidBackupMessage"));
+    }
+  };
+
+  const onConfirmRestore = async () => {
+    if (!pendingBackup || restoringBackup) return;
+    setRestoringBackup(true);
+    try {
+      await restoreLedger(pendingBackup);
+      setPendingBackup(null);
+      Alert.alert(t("restoreSuccessTitle"), t("restoreSuccessMessage"));
+    } catch (error) {
+      console.error("Could not restore StockBook backup.", error);
+      Alert.alert(t("restoreErrorTitle"), t("restoreErrorMessage"));
+    } finally {
+      setRestoringBackup(false);
     }
   };
 
@@ -251,6 +249,15 @@ export function StockBookApp() {
               : undefined
           }
           onSave={onSaveBusinessName}
+        />
+        <RestoreBackupModal
+          visible={pendingBackup !== null}
+          count={pendingBackup?.transactions.length ?? 0}
+          language={language}
+          t={t}
+          busy={restoringBackup}
+          onCancel={() => setPendingBackup(null)}
+          onConfirm={onConfirmRestore}
         />
       </View>
     </View>
