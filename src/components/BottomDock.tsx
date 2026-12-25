@@ -16,12 +16,17 @@ type Props = {
 
 const tabs: {
   key: Screen;
-  icon: "view-dashboard-outline" | "warehouse" | "text-box-outline";
-  label: "home" | "stock" | "history";
+  icon:
+    | "view-dashboard-outline"
+    | "warehouse"
+    | "text-box-outline"
+    | "chart-box-outline";
+  label: "home" | "stock" | "history" | "reports";
 }[] = [
   { key: "dashboard", icon: "view-dashboard-outline", label: "home" },
   { key: "stock", icon: "warehouse", label: "stock" },
   { key: "history", icon: "text-box-outline", label: "history" },
+  { key: "reports", icon: "chart-box-outline", label: "reports" },
 ];
 
 export function BottomDock({ screen, language, t, onNavigate, onAdd }: Props) {

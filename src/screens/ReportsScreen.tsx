@@ -1,0 +1,341 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SectionHeading } from "../components/SectionHeading";
+import type { Translate } from "../data/translations";
+import type { Language, Transaction } from "../types/ledger";
+import type { ThemeColors } from "../theme/colors";
+import { useTheme, useThemeStyles } from "../theme/ThemeContext";
+import { urduFontFamily } from "../theme/typography";
+import {
+  calculateSaleProfit,
+  formatInputDate,
+  formatNumber,
+  formatPKR,
+  normalizeDate,
+  today,
+} from "../utils/ledger";
+
+type Props = {
+  transactions: Transaction[];
+  language: Language;
+  t: Translate;
+};
+
+export function ReportsScreen({ transactions, language, t }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemeStyles(createStyles);
+  const todayDate = today();
+  const [fromDate, setFromDate] = useState(
+    formatInputDate(`${todayDate.slice(0, 8)}01`),
+  );
+  const [toDate, setToDate] = useState(formatInputDate(todayDate));
+  const isUrdu = language === "ur";
+  const start = normalizeDate(fromDate);
+  const end = normalizeDate(toDate);
+  const validRange = Boolean(start && end && start <= end);
+
+  const summary = useMemo(() => {
+    if (!start || !end || start > end) return null;
+    const entries = transactions.filter(
+      (transaction) => transaction.date >= start && transaction.date <= end,
+    );
+    const purchases = entries.filter(
+      (transaction) => transaction.type === "purchase",
+    );
+    const sales = entries.filter(
+      (transaction) => transaction.type === "sale",
+    );
+    const adjustments = entries.filter(
+      (transaction) => transaction.type === "adjustment",
+    );
+    return {
+      purchasesAmount: purchases.reduce(
+        (total, transaction) => total + transaction.amount,
+        0,
+      ),
+      purchasesKg: purchases.reduce(
+        (total, transaction) => total + transaction.quantityKg,
+        0,
+      ),
+      salesAmount: sales.reduce(
+        (total, transaction) => total + transaction.amount,
+        0,
+      ),
+      salesKg: sales.reduce(
+        (total, transaction) => total + transaction.quantityKg,
+        0,
+      ),
+      profit: sales.reduce(
+        (total, transaction) =>
+          total + calculateSaleProfit(transaction, transactions),
+        0,
+      ),
+      adjustmentCount: adjustments.length,
+      transactionCount: entries.length,
+      start,
+      end,
+    };
+  }, [transactions, start, end]);
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <SectionHeading
+        title={t("reports")}
+        eyebrow={t("ledgerEyebrow")}
+        language={language}
+      />
+      <View style={styles.periodCard}>
+        <View style={[styles.periodTitleRow, isUrdu && styles.rtl]}>
+          <MaterialCommunityIcons
+            name="calendar-range"
+            size={18}
+            color={colors.green}
+          />
+          <Text style={[styles.periodTitle, isUrdu && styles.rtlText]}>
+            {t("reportPeriod")}
+          </Text>
+        </View>
+        <View style={[styles.dateRange, isUrdu && styles.rtl]}>
+          <View style={styles.dateField}>
+            <Text style={[styles.dateLabel, isUrdu && styles.rtlText]}>
+              {t("dateFrom")}
+            </Text>
+            <TextInput
+              accessibilityLabel={t("dateFrom")}
+              style={[styles.dateInput, isUrdu && styles.rtlText]}
+              value={fromDate}
+              onChangeText={setFromDate}
+              placeholder="DD/MM/YYYY"
+            />
+          </View>
+          <View style={styles.dateField}>
+            <Text style={[styles.dateLabel, isUrdu && styles.rtlText]}>
+              {t("dateTo")}
+            </Text>
+            <TextInput
+              accessibilityLabel={t("dateTo")}
+              style={[styles.dateInput, isUrdu && styles.rtlText]}
+              value={toDate}
+              onChangeText={setToDate}
+              placeholder="DD/MM/YYYY"
+            />
+          </View>
+        </View>
+        {!validRange && (
+          <Text style={[styles.dateError, isUrdu && styles.rtlText]}>
+            {t("invalidDateRange")}
+          </Text>
+        )}
+      </View>
+      {summary && (
+        <>
+          <Text style={[styles.periodCaption, isUrdu && styles.rtlText]}>
+            {formatInputDate(summary.start)} – {formatInputDate(summary.end)} ·{" "}
+            {summary.transactionCount} {t("transactions")}
+          </Text>
+          <View style={styles.metrics}>
+            <MetricCard
+              icon="basket-plus-outline"
+              label={t("purchaseTotal")}
+              value={formatPKR(summary.purchasesAmount)}
+              colors={colors}
+            />
+            <MetricCard
+              icon="basket-minus-outline"
+              label={t("salesTotal")}
+              value={formatPKR(summary.salesAmount)}
+              colors={colors}
+            />
+            <MetricCard
+              icon="chart-line"
+              label={t("realizedProfit")}
+              value={formatPKR(summary.profit)}
+              colors={colors}
+              positive={summary.profit >= 0}
+            />
+          </View>
+          <View style={styles.detailCard}>
+            <DetailRow
+              label={t("purchasedQuantity")}
+              value={`${formatNumber(summary.purchasesKg)} ${t("kg")}`}
+              isUrdu={isUrdu}
+              colors={colors}
+            />
+            <View style={styles.separator} />
+            <DetailRow
+              label={t("soldQuantity")}
+              value={`${formatNumber(summary.salesKg)} ${t("kg")}`}
+              isUrdu={isUrdu}
+              colors={colors}
+            />
+            <View style={styles.separator} />
+            <DetailRow
+              label={t("stockAdjustments")}
+              value={String(summary.adjustmentCount)}
+              isUrdu={isUrdu}
+              colors={colors}
+            />
+          </View>
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+function MetricCard({
+  icon,
+  label,
+  value,
+  colors,
+  positive,
+}: {
+  icon: "basket-plus-outline" | "basket-minus-outline" | "chart-line";
+  label: string;
+  value: string;
+  colors: ThemeColors;
+  positive?: boolean;
+}) {
+  const styles = useThemeStyles(createStyles);
+  return (
+    <View style={styles.metricCard}>
+      <MaterialCommunityIcons
+        name={icon}
+        size={18}
+        color={positive === undefined ? colors.green : positive ? colors.green : colors.red}
+      />
+      <Text style={styles.metricLabel} numberOfLines={2}>
+        {label}
+      </Text>
+      <Text
+        style={[
+          styles.metricValue,
+          positive !== undefined && {
+            color: positive ? colors.green : colors.red,
+          },
+        ]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  isUrdu,
+  colors,
+}: {
+  label: string;
+  value: string;
+  isUrdu: boolean;
+  colors: ThemeColors;
+}) {
+  const styles = useThemeStyles(createStyles);
+  return (
+    <View style={[styles.detailRow, isUrdu && styles.rtl]}>
+      <Text style={[styles.detailLabel, isUrdu && styles.rtlText]}>
+        {label}
+      </Text>
+      <Text style={styles.detailValue}>{value}</Text>
+    </View>
+  );
+}
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    scroll: { flex: 1, backgroundColor: colors.paper },
+    content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
+    periodCard: {
+      backgroundColor: colors.card,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.line,
+      padding: 14,
+    },
+    periodTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 7,
+      marginBottom: 10,
+    },
+    periodTitle: { color: colors.text, fontSize: 12, fontWeight: "800" },
+    dateRange: { flexDirection: "row", gap: 9 },
+    dateField: { flex: 1 },
+    dateLabel: {
+      color: colors.muted,
+      fontSize: 10,
+      fontWeight: "700",
+      marginBottom: 5,
+    },
+    dateInput: {
+      minHeight: 43,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+      backgroundColor: colors.paper,
+      paddingHorizontal: 10,
+      color: colors.text,
+      fontSize: 12,
+    },
+    dateError: { color: colors.red, fontSize: 10, marginTop: 8 },
+    periodCaption: {
+      color: colors.muted,
+      fontSize: 10,
+      fontWeight: "700",
+      marginTop: 14,
+      marginBottom: 8,
+    },
+    metrics: { flexDirection: "row", gap: 8 },
+    metricCard: {
+      flex: 1,
+      minHeight: 116,
+      borderRadius: 16,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.line,
+      padding: 10,
+      justifyContent: "space-between",
+    },
+    metricLabel: {
+      color: colors.muted,
+      fontSize: 9,
+      fontWeight: "700",
+      minHeight: 25,
+    },
+    metricValue: { color: colors.text, fontSize: 11, fontWeight: "800" },
+    detailCard: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.line,
+      borderRadius: 16,
+      paddingHorizontal: 14,
+      marginTop: 10,
+    },
+    detailRow: {
+      minHeight: 45,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    detailLabel: { color: colors.muted, fontSize: 11 },
+    detailValue: { color: colors.text, fontSize: 12, fontWeight: "800" },
+    separator: { height: 1, backgroundColor: colors.line },
+    rtl: { flexDirection: "row-reverse" },
+    rtlText: {
+      fontFamily: urduFontFamily,
+      textAlign: "right",
+      writingDirection: "rtl",
+      lineHeight: 22,
+    },
+  });
+}

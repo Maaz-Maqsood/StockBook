@@ -11,7 +11,12 @@ import {
   View,
 } from "react-native";
 import type { Translate } from "../data/translations";
-import type { Language, Transaction, TransactionType } from "../types/ledger";
+import type {
+  Language,
+  TradeTransaction,
+  TradeTransactionType,
+  Transaction,
+} from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
@@ -27,8 +32,8 @@ import {
 
 type Props = {
   visible: boolean;
-  type: TransactionType | null;
-  editing: Transaction | null;
+  type: TradeTransactionType | null;
+  editing: TradeTransaction | null;
   transactions: Transaction[];
   language: Language;
   t: Translate;

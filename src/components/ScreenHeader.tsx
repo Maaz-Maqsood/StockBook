@@ -12,6 +12,7 @@ type Props = {
   t: Translate;
   title: string;
   subtitle: string;
+  onEditBusinessName: () => void;
   onToggleLanguage: () => void;
   onToggleTheme: () => void;
 };
@@ -22,6 +23,7 @@ export function ScreenHeader({
   t,
   title,
   subtitle,
+  onEditBusinessName,
   onToggleLanguage,
   onToggleTheme,
 }: Props) {
@@ -47,9 +49,25 @@ export function ScreenHeader({
         >
           {title}
         </Text>
-        <Text style={[styles.subtitle, isUrdu && styles.rtlText]}>
-          {subtitle}
-        </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t("editBusinessName")}
+          style={[styles.subtitleRow, isUrdu && styles.rtl]}
+          onPress={onEditBusinessName}
+        >
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[styles.subtitle, isUrdu && styles.rtlText]}
+          >
+            {subtitle}
+          </Text>
+          <MaterialCommunityIcons
+            name="pencil-outline"
+            size={12}
+            color={colors.headerMuted}
+          />
+        </TouchableOpacity>
       </View>
       <View style={styles.headerActions}>
         <TouchableOpacity
@@ -118,6 +136,13 @@ function createStyles(colors: import("../theme/colors").ThemeColors) {
   titleBlock: { flex: 1 },
   title: { color: "#FFFFFF", fontSize: 20, fontWeight: "800" },
   subtitle: { color: colors.headerMuted, fontSize: 11, marginTop: 2 },
+  subtitleRow: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   languageButton: {
     height: 36,
     minWidth: 58,

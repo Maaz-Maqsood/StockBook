@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
+import * as DocumentPicker from "expo-document-picker";
 import { BottomDock } from "./components/BottomDock";
+import { BusinessNameSetupModal } from "./components/BusinessNameSetupModal";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { TransactionFormModal } from "./components/TransactionFormModal";
 import { getTranslator } from "./data/translations";
@@ -8,10 +10,18 @@ import { useLedger } from "./hooks/useLedger";
 import { exportLedger } from "./utils/exportLedger";
 import { DashboardScreen } from "./screens/DashboardScreen";
 import { HistoryScreen } from "./screens/HistoryScreen";
+import { ReportsScreen } from "./screens/ReportsScreen";
 import { StockScreen } from "./screens/StockScreen";
-import type { Screen, Transaction, TransactionType } from "./types/ledger";
+import type {
+  Screen,
+  TradeTransaction,
+  TradeTransactionType,
+  Transaction,
+} from "./types/ledger";
 import { darkColors, lightColors } from "./theme/colors";
 import { ThemeProvider } from "./theme/ThemeContext";
+import { parseLedgerBackup } from "./utils/parseLedgerBackup";
+import { readPickedFile } from "./utils/readPickedFile";
 
 export function StockBookApp() {
   const {
@@ -24,18 +34,38 @@ export function StockBookApp() {
     setLanguage,
     themeMode,
     setThemeMode,
+    businessName,
+    businessNameLoaded,
+    businessNameLoadError,
+    saveBusinessName,
+    restoreLedger,
+    restoreReady,
     saveTransaction,
     deleteTransaction,
     setMinimumLevel,
   } = useLedger();
   const [screen, setScreen] = useState<Screen>("dashboard");
   const [transactionType, setTransactionType] =
-    useState<TransactionType | null>(null);
-  const [editing, setEditing] = useState<Transaction | null>(null);
+    useState<TradeTransactionType | null>(null);
+  const [editing, setEditing] = useState<TradeTransaction | null>(null);
+  const [businessNameEditorVisible, setBusinessNameEditorVisible] =
+    useState(false);
+  const [businessNameEditorSession, setBusinessNameEditorSession] = useState(0);
+  const businessNameErrorShown = useRef(false);
   const t = getTranslator(language);
   const themeColors = themeMode === "dark" ? darkColors : lightColors;
 
-  const openForm = (type: TransactionType, transaction?: Transaction) => {
+  useEffect(() => {
+    if (businessNameLoadError && !businessNameErrorShown.current) {
+      businessNameErrorShown.current = true;
+      Alert.alert(t("businessNameLoadErrorTitle"), t("businessNameLoadErrorMessage"));
+    }
+  }, [businessNameLoadError, t]);
+
+  const openForm = (
+    type: TradeTransactionType,
+    transaction?: TradeTransaction,
+  ) => {
     setEditing(transaction || null);
     setTransactionType(type);
   };
@@ -50,12 +80,66 @@ export function StockBookApp() {
     closeForm();
   };
 
+  const onSaveBusinessName = async (name: string) => {
+    await saveBusinessName(name);
+    setBusinessNameEditorVisible(false);
+  };
+
+  const openBusinessNameEditor = () => {
+    setBusinessNameEditorSession((session) => session + 1);
+    setBusinessNameEditorVisible(true);
+  };
+
   const onExport = async (format: "csv" | "json") => {
     try {
-      await exportLedger(format, transactions, minimumLevels);
+      await exportLedger(format, transactions, minimumLevels, businessName);
     } catch (error) {
       console.error("Could not export StockBook data.", error);
       Alert.alert(t("exportError"), t("exportErrorMessage"));
+    }
+  };
+
+  const onImportBackup = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/json",
+        copyToCacheDirectory: true,
+        base64: false,
+      });
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset) return;
+      if (asset.size !== undefined && asset.size > 20 * 1024 * 1024) {
+        throw new Error("The selected backup file is too large.");
+      }
+
+      const contents = await readPickedFile(asset.uri, asset.file);
+      const backup = parseLedgerBackup(contents);
+      Alert.alert(
+        t("restoreConfirmTitle"),
+        t("restoreConfirmMessage").replace(
+          "{count}",
+          String(backup.transactions.length),
+        ),
+        [
+          { text: t("cancel"), style: "cancel" },
+          {
+            text: t("restoreConfirmAction"),
+            style: "destructive",
+            onPress: () => {
+              void restoreLedger(backup)
+                .then(() => Alert.alert(t("restoreSuccessTitle"), t("restoreSuccessMessage")))
+                .catch((error) => {
+                  console.error("Could not restore StockBook backup.", error);
+                  Alert.alert(t("restoreErrorTitle"), t("restoreErrorMessage"));
+                });
+            },
+          },
+        ],
+      );
+    } catch (error) {
+      console.error("Could not read StockBook backup.", error);
+      Alert.alert(t("restoreErrorTitle"), t("restoreInvalidBackupMessage"));
     }
   };
 
@@ -74,10 +158,11 @@ export function StockBookApp() {
             themeMode={themeMode}
             t={t}
             title={t("brand")}
-            subtitle={t("firmName")}
+            subtitle={businessName}
             onToggleLanguage={() =>
               setLanguage(language === "ur" ? "en" : "ur")
             }
+            onEditBusinessName={openBusinessNameEditor}
             onToggleTheme={() =>
               setThemeMode(themeMode === "dark" ? "light" : "dark")
             }
@@ -101,11 +186,13 @@ export function StockBookApp() {
           {screen === "stock" && (
             <StockScreen
               stock={stock}
+              transactions={transactions}
               language={language}
               t={t}
               minimumLevels={minimumLevels}
               lowStockItems={lowStockItems}
               onSetMinimumLevel={setMinimumLevel}
+              onAdjust={saveTransaction}
             />
           )}
           {screen === "history" && (
@@ -116,6 +203,15 @@ export function StockBookApp() {
               onEdit={(transaction) => openForm(transaction.type, transaction)}
               onDelete={deleteTransaction}
               onExport={onExport}
+              onImport={onImportBackup}
+              restoreReady={restoreReady}
+            />
+          )}
+          {screen === "reports" && (
+            <ReportsScreen
+              transactions={transactions}
+              language={language}
+              t={t}
             />
           )}
         </View>
@@ -139,6 +235,23 @@ export function StockBookApp() {
             onSave={onSave}
           />
         )}
+        <BusinessNameSetupModal
+          key={`${businessNameEditorVisible ? "edit" : "setup"}-${businessNameEditorSession}`}
+          visible={
+            businessNameLoaded &&
+            !businessNameLoadError &&
+            (!businessName || businessNameEditorVisible)
+          }
+          language={language}
+          t={t}
+          initialName={businessName}
+          onClose={
+            businessName
+              ? () => setBusinessNameEditorVisible(false)
+              : undefined
+          }
+          onSave={onSaveBusinessName}
+        />
       </View>
     </View>
     </ThemeProvider>

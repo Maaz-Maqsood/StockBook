@@ -1,17 +1,32 @@
-export type TransactionType = "purchase" | "sale";
+export type TradeTransactionType = "purchase" | "sale";
+export type TransactionType = TradeTransactionType | "adjustment";
 export type Language = "ur" | "en";
-export type Screen = "dashboard" | "stock" | "history";
+export type Screen = "dashboard" | "stock" | "history" | "reports";
 
-export type Transaction = {
+type TransactionBase = {
   id: string;
   date: string;
   item: string;
-  type: TransactionType;
   quantityKg: number;
+};
+
+type TradeTransactionFields = {
   ratePer40: number;
   ratePer100: number;
   amount: number;
 };
+
+export type TradeTransaction =
+  | (TransactionBase & TradeTransactionFields & { type: "purchase" })
+  | (TransactionBase & TradeTransactionFields & { type: "sale" });
+
+export type StockAdjustment = TransactionBase & {
+  type: "adjustment";
+  direction: "increase" | "decrease";
+  reason: string;
+};
+
+export type Transaction = TradeTransaction | StockAdjustment;
 
 export type StockItem = {
   item: string;

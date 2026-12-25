@@ -17,6 +17,7 @@ import type {
   SalePriceItem,
   Screen,
   StockItem,
+  TradeTransaction,
   Transaction,
 } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
@@ -33,7 +34,7 @@ type Props = {
   minimumLevels: Record<string, number>;
   salePriceIndex: SalePriceItem[];
   onNavigate: (screen: Screen) => void;
-  onEdit: (transaction: Transaction) => void;
+  onEdit: (transaction: TradeTransaction) => void;
   onDelete: (transaction: Transaction) => void;
 };
 
@@ -271,7 +272,9 @@ export function DashboardScreen({
               ? calculateSaleProfit(transaction, transactions)
               : undefined
           }
-          onEdit={() => onEdit(transaction)}
+          onEdit={() => {
+            if (transaction.type !== "adjustment") onEdit(transaction);
+          }}
           onDelete={() => onDelete(transaction)}
         />
       ))}

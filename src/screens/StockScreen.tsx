@@ -1,11 +1,23 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { InventoryCard } from "../components/InventoryCard";
 import { MinimumLevelModal } from "../components/MinimumLevelModal";
 import { SectionHeading } from "../components/SectionHeading";
+import { StockAdjustmentModal } from "../components/StockAdjustmentModal";
 import type { Translate } from "../data/translations";
-import type { Language, StockItem } from "../types/ledger";
+import type {
+  Language,
+  StockAdjustment,
+  StockItem,
+  Transaction,
+} from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
@@ -17,7 +29,9 @@ type Props = {
   t: Translate;
   minimumLevels: Record<string, number>;
   lowStockItems: StockItem[];
+  transactions: Transaction[];
   onSetMinimumLevel: (item: string, value: number) => void;
+  onAdjust: (adjustment: StockAdjustment) => void;
 };
 
 export function StockScreen({
@@ -26,11 +40,14 @@ export function StockScreen({
   t,
   minimumLevels,
   lowStockItems,
+  transactions,
   onSetMinimumLevel,
+  onAdjust,
 }: Props) {
   const { colors } = useTheme();
   const styles = useThemeStyles(createStyles);
   const [editingItem, setEditingItem] = useState<StockItem | null>(null);
+  const [adjustingStock, setAdjustingStock] = useState(false);
   const isUrdu = language === "ur";
   const visibleStock = [
     ...stock,
@@ -92,6 +109,20 @@ export function StockScreen({
           <Text style={styles.number}>{formatPKR(totalValue)}</Text>
         </View>
       </View>
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={[styles.adjustButton, isUrdu && styles.rtl]}
+        onPress={() => setAdjustingStock(true)}
+      >
+        <MaterialCommunityIcons
+          name="scale-balance"
+          size={17}
+          color={colors.green}
+        />
+        <Text style={[styles.adjustButtonText, isUrdu && styles.rtlText]}>
+          {t("adjustStock")}
+        </Text>
+      </TouchableOpacity>
       {lowStockItems.length > 0 && (
         <View style={[styles.alert, isUrdu && styles.rtl]}>
           <MaterialCommunityIcons
@@ -170,6 +201,18 @@ export function StockScreen({
           }}
         />
       )}
+      {adjustingStock && (
+        <StockAdjustmentModal
+          language={language}
+          t={t}
+          transactions={transactions}
+          onClose={() => setAdjustingStock(false)}
+          onSave={(adjustment) => {
+            onAdjust(adjustment);
+            setAdjustingStock(false);
+          }}
+        />
+      )}
     </ScrollView>
   );
 }
@@ -206,6 +249,20 @@ function createStyles(colors: ThemeColors) {
     justifyContent: "space-around",
     alignItems: "center",
   },
+  adjustButton: {
+    minHeight: 43,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+    backgroundColor: colors.greenSoft,
+    marginTop: 10,
+    marginBottom: 14,
+  },
+  adjustButtonText: { color: colors.green, fontSize: 11, fontWeight: "800" },
   label: { color: colors.forestText, fontSize: 10, marginBottom: 5 },
   number: { color: colors.white, fontSize: 16, fontWeight: "800" },
   divider: { width: 1, height: 34, backgroundColor: "rgba(255,255,255,0.2)" },

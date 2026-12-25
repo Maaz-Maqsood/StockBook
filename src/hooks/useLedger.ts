@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import type { Language, Transaction } from "../types/ledger";
 import type { ThemeMode } from "../theme/colors";
+import type { LedgerBackup } from "../utils/parseLedgerBackup";
 import {
   calculateSalePriceIndex,
   calculateStock,
+  BUSINESS_NAME_KEY,
   LANGUAGE_KEY,
   LOW_STOCK_KEY,
   normalizeDate,
@@ -17,13 +19,29 @@ import {
 export function useLedger() {
   const [transactions, setTransactions] =
     useState<Transaction[]>(seedTransactions);
-  const [language, setLanguage] = useState<Language>("ur");
+  const [language, setLanguage] = useState<Language>("en");
   const [languageLoaded, setLanguageLoaded] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [minimumLevels, setMinimumLevels] = useState<Record<string, number>>({});
   const [minimumLevelsLoaded, setMinimumLevelsLoaded] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [themeLoaded, setThemeLoaded] = useState(false);
+  const [businessName, setBusinessName] = useState("");
+  const [businessNameLoaded, setBusinessNameLoaded] = useState(false);
+  const [businessNameLoadError, setBusinessNameLoadError] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(BUSINESS_NAME_KEY)
+      .then((value) => {
+        setBusinessName(value?.trim() || "");
+        setBusinessNameLoaded(true);
+      })
+      .catch((error) => {
+        console.error("Could not load the business name.", error);
+        setBusinessNameLoadError(true);
+        setBusinessNameLoaded(true);
+      });
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((value) => {
@@ -117,6 +135,28 @@ export function useLedger() {
     });
   };
 
+  const saveBusinessName = async (name: string) => {
+    const cleanName = name.trim();
+    await AsyncStorage.setItem(BUSINESS_NAME_KEY, cleanName);
+    setBusinessName(cleanName);
+  };
+
+  const restoreLedger = async (backup: LedgerBackup) => {
+    const values: [string, string][] = [
+      [STORAGE_KEY, JSON.stringify(backup.transactions)],
+      [LOW_STOCK_KEY, JSON.stringify(backup.minimumStockLevels)],
+    ];
+    if (backup.businessName !== undefined) {
+      values.push([BUSINESS_NAME_KEY, backup.businessName]);
+    }
+    await AsyncStorage.multiSet(values);
+    setTransactions(backup.transactions);
+    setMinimumLevels(backup.minimumStockLevels);
+    if (backup.businessName !== undefined) {
+      setBusinessName(backup.businessName);
+    }
+  };
+
   const deleteTransaction = (transaction: Transaction, confirmLabel: string) => {
     Alert.alert(
       confirmLabel,
@@ -145,6 +185,12 @@ export function useLedger() {
     setLanguage,
     themeMode,
     setThemeMode,
+    businessName,
+    businessNameLoaded,
+    businessNameLoadError,
+    saveBusinessName,
+    restoreLedger,
+    restoreReady: loaded && minimumLevelsLoaded && businessNameLoaded,
     saveTransaction,
     setMinimumLevel,
     deleteTransaction: (transaction: Transaction) =>

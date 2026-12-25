@@ -1,9 +1,15 @@
-import type { SalePriceItem, StockItem, Transaction } from "../types/ledger";
+import type {
+  SalePriceItem,
+  StockItem,
+  TradeTransaction,
+  Transaction,
+} from "../types/ledger";
 
 export const STORAGE_KEY = "@stock_ledger_transactions";
 export const LANGUAGE_KEY = "@stock_ledger_language";
 export const LOW_STOCK_KEY = "@stock_ledger_low_stock_levels";
 export const THEME_KEY = "@stock_ledger_theme";
+export const BUSINESS_NAME_KEY = "@stock_ledger_business_name";
 
 export const seedTransactions: Transaction[] = [
   {
@@ -90,9 +96,11 @@ export function getStockOnDate(
     ) {
       return quantity;
     }
+    if (transaction.type === "purchase") return quantity + transaction.quantityKg;
+    if (transaction.type === "sale") return quantity - transaction.quantityKg;
     return (
       quantity +
-      (transaction.type === "purchase"
+      (transaction.direction === "increase"
         ? transaction.quantityKg
         : -transaction.quantityKg)
     );
@@ -124,6 +132,15 @@ export function calculateStock(
               totalKg
             : 0;
         current.quantityKg = totalKg;
+      } else if (transaction.type === "adjustment") {
+        current.quantityKg = Math.max(
+          0,
+          current.quantityKg +
+            (transaction.direction === "increase"
+              ? transaction.quantityKg
+              : -transaction.quantityKg),
+        );
+        if (current.quantityKg === 0) current.averagePerKg = 0;
       } else {
         current.quantityKg = Math.max(
           0,
@@ -191,7 +208,7 @@ export function calculateSalePriceIndex(
 }
 
 export function calculateSaleProfit(
-  transaction: Transaction,
+  transaction: TradeTransaction,
   transactions: Transaction[],
 ) {
   const before = [...transactions]
@@ -211,6 +228,15 @@ export function calculateSaleProfit(
       average = quantity
         ? (oldValue + entry.quantityKg * (entry.ratePer40 / 40)) / quantity
         : 0;
+    } else if (entry.type === "adjustment") {
+      quantity = Math.max(
+        0,
+        quantity +
+          (entry.direction === "increase"
+            ? entry.quantityKg
+            : -entry.quantityKg),
+      );
+      if (quantity === 0) average = 0;
     } else {
       quantity = Math.max(0, quantity - entry.quantityKg);
     }

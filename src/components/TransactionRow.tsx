@@ -27,17 +27,33 @@ export function TransactionRow({
   const { colors } = useTheme();
   const styles = useThemeStyles(createStyles);
   const purchase = transaction.type === "purchase";
+  const adjustment = transaction.type === "adjustment";
+  const adjustmentIncrease =
+    adjustment && transaction.direction === "increase";
   const isUrdu = language === "ur";
   return (
     <View style={styles.card}>
       <View style={[styles.main, isUrdu && styles.rtl]}>
         <View
-          style={[styles.iconBox, purchase ? styles.purchase : styles.sale]}
+          style={[
+            styles.iconBox,
+            purchase || adjustmentIncrease ? styles.purchase : styles.sale,
+          ]}
         >
           <MaterialCommunityIcons
-            name={purchase ? "arrow-bottom-left" : "arrow-top-right"}
+            name={
+              adjustment
+                ? adjustmentIncrease
+                  ? "plus"
+                  : "minus"
+                : purchase
+                  ? "arrow-bottom-left"
+                  : "arrow-top-right"
+            }
             size={20}
-            color={purchase ? colors.green : colors.red}
+            color={
+              purchase || adjustmentIncrease ? colors.green : colors.red
+            }
           />
         </View>
         <View style={styles.details}>
@@ -45,18 +61,42 @@ export function TransactionRow({
             <Text style={[styles.itemName, isUrdu && styles.rtlText]}>
               {displayItemName(transaction.item, language)}
             </Text>
-            <Text style={[styles.amount, !purchase && styles.saleAmount]}>
-              {purchase ? "+" : "−"}
-              {formatPKR(transaction.amount)}
-            </Text>
+            {adjustment ? (
+              <Text
+                style={[
+                  styles.amount,
+                  !adjustmentIncrease && styles.saleAmount,
+                ]}
+              >
+                {adjustmentIncrease ? "+" : "−"}
+                {formatNumber(transaction.quantityKg)} {t("kg")}
+              </Text>
+            ) : (
+              <Text style={[styles.amount, !purchase && styles.saleAmount]}>
+                {purchase ? "+" : "−"}
+                {formatPKR(transaction.amount)}
+              </Text>
+            )}
           </View>
           <Text style={[styles.meta, isUrdu && styles.rtlText]}>
-            {purchase ? t("purchase") : t("sale")} ·{" "}
-            {formatNumber(transaction.quantityKg)} {t("kg")} ·{" "}
-            {formatPKR(transaction.ratePer40)} / {isUrdu ? t("maund") : "40 KG"}{" "}
-            · {formatDisplayDate(transaction.date)}
+            {adjustment ? (
+              <>
+                {adjustmentIncrease
+                  ? t("adjustmentIncrease")
+                  : t("adjustmentDecrease")}{" "}
+                · {transaction.reason} · {formatDisplayDate(transaction.date)}
+              </>
+            ) : (
+              <>
+                {purchase ? t("purchase") : t("sale")} ·{" "}
+                {formatNumber(transaction.quantityKg)} {t("kg")} ·{" "}
+                {formatPKR(transaction.ratePer40)} /{" "}
+                {isUrdu ? t("maund") : "40 KG"} ·{" "}
+                {formatDisplayDate(transaction.date)}
+              </>
+            )}
           </Text>
-          {profit !== undefined && (
+          {!adjustment && profit !== undefined && (
             <Text
               style={[
                 styles.profit,
@@ -70,16 +110,18 @@ export function TransactionRow({
         </View>
       </View>
       <View style={[styles.actions, isUrdu && styles.rtl]}>
-        <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
-          <MaterialCommunityIcons
-            name="pencil-outline"
-            size={15}
-            color={colors.green}
-          />
-          <Text style={[styles.editText, isUrdu && styles.rtlText]}>
-            {t("edit")}
-          </Text>
-        </TouchableOpacity>
+        {!adjustment && (
+          <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
+            <MaterialCommunityIcons
+              name="pencil-outline"
+              size={15}
+              color={colors.green}
+            />
+            <Text style={[styles.editText, isUrdu && styles.rtlText]}>
+              {t("edit")}
+            </Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={styles.actionButton} onPress={onDelete}>
           <MaterialCommunityIcons
             name="trash-can-outline"
