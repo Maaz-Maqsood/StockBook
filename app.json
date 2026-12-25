@@ -7,11 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.abdulrehmantraders.stockbook",
+      "bundleIdentifier": "com.muadh.stockbook",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.abdulrehmantraders.stockbook",
+      "package": "com.muadh.stockbook",
       "adaptiveIcon": {
         "backgroundColor": "#12382D",
         "foregroundImage": "./assets/android-icon-foreground.png",

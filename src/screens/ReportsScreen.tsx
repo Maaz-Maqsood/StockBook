@@ -10,8 +10,8 @@ import { urduFontFamily } from "../theme/typography";
 import {
   calculateSaleProfit,
   formatInputDate,
-  formatNumber,
   formatPKR,
+  formatUnitQuantity,
   normalizeDate,
   today,
 } from "../utils/ledger";
@@ -54,16 +54,16 @@ export function ReportsScreen({ transactions, language, t }: Props) {
         (total, transaction) => total + transaction.amount,
         0,
       ),
-      purchasesKg: purchases.reduce(
-        (total, transaction) => total + transaction.quantityKg,
+      purchasedUnits: purchases.reduce(
+        (total, transaction) => total + transaction.quantity,
         0,
       ),
       salesAmount: sales.reduce(
         (total, transaction) => total + transaction.amount,
         0,
       ),
-      salesKg: sales.reduce(
-        (total, transaction) => total + transaction.quantityKg,
+      soldUnits: sales.reduce(
+        (total, transaction) => total + transaction.quantity,
         0,
       ),
       profit: sales.reduce(
@@ -163,14 +163,22 @@ export function ReportsScreen({ transactions, language, t }: Props) {
           <View style={styles.detailCard}>
             <DetailRow
               label={t("purchasedQuantity")}
-              value={`${formatNumber(summary.purchasesKg)} ${t("kg")}`}
+              value={formatUnitQuantity(
+                summary.purchasedUnits,
+                t("unit"),
+                t("units"),
+              )}
               isUrdu={isUrdu}
               colors={colors}
             />
             <View style={styles.separator} />
             <DetailRow
               label={t("soldQuantity")}
-              value={`${formatNumber(summary.salesKg)} ${t("kg")}`}
+              value={formatUnitQuantity(
+                summary.soldUnits,
+                t("unit"),
+                t("units"),
+              )}
               isUrdu={isUrdu}
               colors={colors}
             />
@@ -297,13 +305,18 @@ function createStyles(colors: ThemeColors) {
     metrics: { flexDirection: "row", gap: 8 },
     metricCard: {
       flex: 1,
-      minHeight: 116,
-      borderRadius: 16,
+      minHeight: 120,
+      borderRadius: 18,
       backgroundColor: colors.card,
       borderWidth: 1,
       borderColor: colors.line,
-      padding: 10,
+      padding: 11,
       justifyContent: "space-between",
+      shadowColor: colors.forestShadow,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.035,
+      shadowRadius: 9,
+      elevation: 1,
     },
     metricLabel: {
       color: colors.muted,

@@ -40,7 +40,7 @@ export function InsightsCard({
           <MaterialCommunityIcons
             name={realizedProfit < 0 ? "trending-down" : "trending-up"}
             size={20}
-            color={realizedProfit < 0 ? colors.red : colors.greenBright}
+            color={realizedProfit < 0 ? colors.red : colors.green}
           />
         </View>
         <View style={styles.profitCopy}>
@@ -54,7 +54,7 @@ export function InsightsCard({
         <Text
           style={[
             styles.profitValue,
-            { color: realizedProfit < 0 ? colors.red : colors.greenBright },
+            { color: realizedProfit < 0 ? colors.red : colors.green },
           ]}
         >
           {formatPKR(realizedProfit)}
@@ -80,7 +80,7 @@ export function InsightsCard({
           salePriceIndex.slice(0, 3).map((item) => {
             const records = [...item.records].reverse().slice(-5);
             const max = Math.max(
-              ...records.map((record) => record.ratePer40),
+              ...records.map((record) => record.ratePerUnit),
               1,
             );
             return (
@@ -90,7 +90,7 @@ export function InsightsCard({
                     {displayItemName(item.item, language)}
                   </Text>
                   <Text style={styles.latestPrice}>
-                    {formatPKR(records[records.length - 1].ratePer40)}
+                    {formatPKR(records[records.length - 1].ratePerUnit)}
                   </Text>
                 </View>
                 <View style={[styles.bars, isUrdu && styles.rtl]}>
@@ -101,7 +101,7 @@ export function InsightsCard({
                           style={[
                             styles.bar,
                             {
-                              height: `${Math.max(14, (record.ratePer40 / max) * 100)}%`,
+                              height: `${Math.max(14, (record.ratePerUnit / max) * 100)}%`,
                             },
                           ]}
                         />
@@ -124,10 +124,17 @@ export function InsightsCard({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   card: {
-    backgroundColor: colors.forest,
+    backgroundColor: colors.card,
     borderRadius: 19,
     padding: 14,
     marginBottom: 5,
+    borderWidth: 1,
+    borderColor: colors.line,
+    shadowColor: colors.forestShadow,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 2,
   },
   rtl: { flexDirection: "row-reverse" },
   rtlText: {
@@ -141,37 +148,41 @@ function createStyles(colors: ThemeColors) {
     flexDirection: "row",
     alignItems: "center",
     gap: 9,
+    backgroundColor: colors.greenSoft,
+    borderRadius: 15,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
   },
   profitIcon: {
     width: 36,
     height: 36,
     borderRadius: 13,
-    backgroundColor: "rgba(81,183,136,0.15)",
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
   },
-  lossIcon: { backgroundColor: "rgba(184,80,69,0.18)" },
+  lossIcon: { backgroundColor: colors.redSoft },
   profitCopy: { flex: 1 },
-  profitLabel: { color: colors.white, fontSize: 11, fontWeight: "800" },
-  profitCaption: { color: colors.forestMuted, fontSize: 9, marginTop: 3 },
+  profitLabel: { color: colors.text, fontSize: 11, fontWeight: "800" },
+  profitCaption: { color: colors.muted, fontSize: 9, marginTop: 3 },
   profitValue: { fontSize: 15, fontWeight: "800" },
   trendArea: {
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.14)",
-    marginTop: 12,
-    paddingTop: 11,
+    borderTopColor: colors.line,
+    marginTop: 14,
+    paddingTop: 13,
   },
-  trendHeading: { flexDirection: "row", alignItems: "center", gap: 6 },
-  trendTitle: { color: colors.forestText, fontSize: 10, fontWeight: "700" },
-  emptyHint: { color: colors.forestMuted, fontSize: 10, marginTop: 11 },
+  trendHeading: { flexDirection: "row", alignItems: "center", gap: 7 },
+  trendTitle: { color: colors.muted, fontSize: 10, fontWeight: "700" },
+  emptyHint: { color: colors.muted, fontSize: 10, marginTop: 11 },
   series: { marginTop: 10 },
   seriesHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  seriesName: { color: colors.white, fontSize: 10, fontWeight: "800" },
-  latestPrice: { color: colors.gold, fontSize: 10, fontWeight: "800" },
+  seriesName: { color: colors.text, fontSize: 10, fontWeight: "800" },
+  latestPrice: { color: colors.green, fontSize: 10, fontWeight: "800" },
   bars: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -198,6 +209,6 @@ function createStyles(colors: ThemeColors) {
     borderRadius: 5,
     backgroundColor: colors.greenBright,
   },
-  barDate: { color: colors.forestMuted, fontSize: 8, marginTop: 3 },
+  barDate: { color: colors.muted, fontSize: 8, marginTop: 3 },
   });
 }

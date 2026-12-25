@@ -3,14 +3,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import type { Language, Transaction } from "../types/ledger";
 import type { ThemeMode } from "../theme/colors";
-import type { LedgerBackup } from "../utils/parseLedgerBackup";
+import {
+  parseStoredTransactions,
+  type LedgerBackup,
+} from "../utils/parseLedgerBackup";
 import {
   calculateSalePriceIndex,
   calculateStock,
   BUSINESS_NAME_KEY,
   LANGUAGE_KEY,
   LOW_STOCK_KEY,
-  normalizeDate,
   seedTransactions,
   STORAGE_KEY,
   THEME_KEY,
@@ -46,13 +48,7 @@ export function useLedger() {
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((value) => {
       if (value) {
-        const saved: Transaction[] = JSON.parse(value);
-        setTransactions(
-          saved.map((transaction) => ({
-            ...transaction,
-            date: normalizeDate(transaction.date) || transaction.date,
-          })),
-        );
+        setTransactions(parseStoredTransactions(value));
       }
       setLoaded(true);
     });
@@ -110,7 +106,7 @@ export function useLedger() {
     () =>
       allStock.filter((item) => {
         const minimum = minimumLevels[item.item.trim().toLowerCase()] || 0;
-        return minimum > 0 && item.quantityKg <= minimum;
+        return minimum > 0 && item.quantity <= minimum;
       }),
     [allStock, minimumLevels],
   );

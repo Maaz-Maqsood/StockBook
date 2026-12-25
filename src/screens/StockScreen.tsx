@@ -21,7 +21,7 @@ import type {
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
-import { formatNumber, formatPKR } from "../utils/ledger";
+import { formatPKR, formatUnitQuantity } from "../utils/ledger";
 
 type Props = {
   stock: StockItem[];
@@ -58,9 +58,9 @@ export function StockScreen({
         ),
     ),
   ];
-  const totalKg = stock.reduce((sum, item) => sum + item.quantityKg, 0);
+  const totalUnits = stock.reduce((sum, item) => sum + item.quantity, 0);
   const totalValue = stock.reduce(
-    (sum, item) => sum + item.quantityKg * item.averagePerKg,
+    (sum, item) => sum + item.quantity * item.averageCostPerUnit,
     0,
   );
   return (
@@ -98,7 +98,7 @@ export function StockScreen({
             {t("totalStock")}
           </Text>
           <Text style={styles.number}>
-            {formatNumber(totalKg)} {isUrdu ? "کلو" : "KG"}
+            {formatUnitQuantity(totalUnits, t("unit"), t("units"))}
           </Text>
         </View>
         <View style={styles.divider} />
@@ -150,7 +150,7 @@ export function StockScreen({
       )}
       <SectionHeading
         title={t("itemPrices")}
-        eyebrow={t("byCommodity")}
+        eyebrow={t("byProduct")}
         language={language}
       />
       {visibleStock.map((item) => {
@@ -163,7 +163,7 @@ export function StockScreen({
             language={language}
             t={t}
             minimumLevel={minimumLevel}
-            isLowStock={minimumLevel > 0 && item.quantityKg <= minimumLevel}
+            isLowStock={minimumLevel > 0 && item.quantity <= minimumLevel}
             onSetMinimumLevel={() => setEditingItem(item)}
           />
         );

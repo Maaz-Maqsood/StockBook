@@ -22,6 +22,7 @@ import {
   getStockOnDate,
   normalizeDate,
   today,
+  formatUnitQuantity,
 } from "../utils/ledger";
 
 type Props = {
@@ -53,13 +54,13 @@ export function StockAdjustmentModal({
     const cleanItem = item.trim();
     const cleanReason = reason.trim();
     const normalizedDate = normalizeDate(date);
-    const quantityKg = Number(quantity);
+    const quantityUnits = Number(quantity);
     if (
       !cleanItem ||
       !cleanReason ||
       !normalizedDate ||
-      !Number.isFinite(quantityKg) ||
-      quantityKg <= 0
+      !Number.isFinite(quantityUnits) ||
+      quantityUnits <= 0
     ) {
       Alert.alert(
         t("adjustmentMissingTitle"),
@@ -73,12 +74,12 @@ export function StockAdjustmentModal({
         0,
         getStockOnDate(transactions, cleanItem, normalizedDate),
       );
-      if (quantityKg > available) {
+      if (quantityUnits > available) {
         Alert.alert(
           t("adjustmentTooLargeTitle"),
           t("adjustmentTooLargeMessage").replace(
             "{quantity}",
-            String(available),
+            formatUnitQuantity(available, t("unit"), t("units")),
           ),
         );
         return;
@@ -90,7 +91,7 @@ export function StockAdjustmentModal({
       date: normalizedDate,
       item: cleanItem,
       type: "adjustment",
-      quantityKg,
+      quantity: quantityUnits,
       direction,
       reason: cleanReason,
     });
@@ -192,7 +193,7 @@ export function StockAdjustmentModal({
               ))}
             </View>
             <Text style={[styles.label, isUrdu && styles.rtlText]}>
-              {t("quantity")} ({t("kg")})
+              {t("quantity")} ({t("units")})
             </Text>
             <TextInput
               accessibilityLabel={t("quantity")}

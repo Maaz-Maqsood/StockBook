@@ -53,18 +53,11 @@ export function DashboardScreen({
   const { colors } = useTheme();
   const styles = useThemeStyles(createStyles);
   const isUrdu = language === "ur";
-  const totalKg = stock.reduce((sum, item) => sum + item.quantityKg, 0);
+  const totalUnits = stock.reduce((sum, item) => sum + item.quantity, 0);
   const totalValue = stock.reduce(
-    (sum, item) => sum + item.quantityKg * item.averagePerKg,
+    (sum, item) => sum + item.quantity * item.averageCostPerUnit,
     0,
   );
-  const averagePerKg =
-    totalKg > 0
-      ? stock.reduce(
-          (sum, item) => sum + item.quantityKg * item.averagePerKg,
-          0,
-        ) / totalKg
-      : 0;
   const recent = [...transactions]
     .sort((a, b) => `${b.date}-${b.id}`.localeCompare(`${a.date}-${a.id}`))
     .slice(0, 4);
@@ -103,8 +96,10 @@ export function DashboardScreen({
             {t("totalStock")}
           </Text>
           <View style={[styles.totalRow, isUrdu && styles.rtl]}>
-            <Text style={styles.total}>{formatNumber(totalKg)}</Text>
-            <Text style={styles.totalUnit}>{isUrdu ? "کلو" : "KG"}</Text>
+            <Text style={styles.total}>{formatNumber(totalUnits, 0)}</Text>
+            <Text style={styles.totalUnit}>
+              {t(totalUnits === 1 ? "unit" : "units")}
+            </Text>
           </View>
           <View style={styles.heroRule} />
           <View style={[styles.heroFoot, isUrdu && styles.rtl]}>
@@ -113,7 +108,7 @@ export function DashboardScreen({
                 {t("stockValue")}
               </Text>
               <Text
-                style={[styles.heroValue, isUrdu && styles.heroValueUrdu]}
+                style={styles.heroValue}
                 numberOfLines={1}
               >
                 {formatPKR(totalValue)}
@@ -121,13 +116,10 @@ export function DashboardScreen({
             </View>
             <View style={styles.heroValueBlock}>
               <Text style={[styles.heroMeta, isUrdu && styles.rtlText]}>
-                {t("averageMaund")}
+                {t("trackedProducts")}
               </Text>
-              <Text
-                style={[styles.heroValue, isUrdu && styles.heroValueUrdu]}
-                numberOfLines={1}
-              >
-                {formatPKR(averagePerKg * 40)}
+              <Text style={styles.heroValue} numberOfLines={1}>
+                {formatNumber(stock.length, 0)}
               </Text>
             </View>
             <View style={styles.heroSeal}>
@@ -143,15 +135,15 @@ export function DashboardScreen({
 
       <View style={[styles.quickStats, isUrdu && styles.rtl]}>
         <StatTile
-          icon="scale-balance"
-          label={t("average100")}
-          value={formatPKR(averagePerKg * 100)}
+          icon="file-document-outline"
+          label={t("ledgerEntries")}
+          value={formatNumber(transactions.length, 0)}
           language={language}
         />
         <StatTile
-          icon="grain"
-          label={t("items")}
-          value={String(stock.length)}
+          icon="alert-circle-outline"
+          label={t("lowStockAlert")}
+          value={formatNumber(lowStockItems.length, 0)}
           language={language}
         />
       </View>
@@ -288,7 +280,7 @@ function StatTile({
   value,
   language,
 }: {
-  icon: "scale-balance" | "grain";
+  icon: "file-document-outline" | "alert-circle-outline";
   label: string;
   value: string;
   language: Language;
@@ -334,14 +326,21 @@ function EmptyState({
 function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.paper },
-  content: { paddingHorizontal: 16, paddingTop: 13, paddingBottom: 25 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 30 },
   hero: {
-    minHeight: 240,
+    minHeight: 248,
     overflow: "hidden",
-    borderRadius: 25,
+    borderRadius: 28,
     backgroundColor: colors.forest,
-    padding: 21,
+    padding: 22,
     position: "relative",
+    borderWidth: 1,
+    borderColor: "rgba(229,188,108,0.18)",
+    shadowColor: colors.forestShadow,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 4,
   },
   rtl: { flexDirection: "row-reverse" },
   rtlText: {
@@ -358,7 +357,7 @@ function createStyles(colors: ThemeColors) {
     borderRadius: 90,
     right: -56,
     top: -74,
-    backgroundColor: "rgba(90,165,119,0.14)",
+    backgroundColor: "rgba(90,165,119,0.18)",
   },
   heroOrbTwo: {
     position: "absolute",
@@ -429,7 +428,6 @@ function createStyles(colors: ThemeColors) {
   heroValueBlock: { flex: 1 },
   heroMeta: { color: colors.forestText, fontSize: 9, marginBottom: 4 },
   heroValue: { color: colors.white, fontSize: 14, fontWeight: "800" },
-  heroValueUrdu: { fontSize: 12 },
   heroSeal: {
     width: 38,
     height: 38,
@@ -439,7 +437,7 @@ function createStyles(colors: ThemeColors) {
     alignItems: "center",
     justifyContent: "center",
   },
-  quickStats: { flexDirection: "row", gap: 10, marginTop: 11 },
+  quickStats: { flexDirection: "row", gap: 10, marginTop: 12 },
   lowStockBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -463,10 +461,15 @@ function createStyles(colors: ThemeColors) {
   statTile: {
     flex: 1,
     backgroundColor: colors.card,
-    borderRadius: 17,
-    padding: 13,
+    borderRadius: 19,
+    padding: 14,
     borderWidth: 1,
     borderColor: colors.line,
+    shadowColor: colors.forestShadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.035,
+    shadowRadius: 10,
+    elevation: 1,
   },
   statIcon: {
     width: 32,

@@ -1,32 +1,30 @@
-Build a mobile-first web app for a wholesale trader / warehouse owner in Pakistan to manage stock and calculate average price.
+Build a mobile-first inventory and sales app for a business owner in Pakistan to manage products and calculate average prices.
 
-The user buys goods in bulk (like wheat, rice, fertilizer, etc.) at different rates over time and wants to know his current stock value and average purchase price at any moment.
+The user records purchases and sales of products (for example, headphones, chargers, groceries, or other goods) at different rates over time and wants to know current stock value and average purchase price.
 
 Core Features:
 
 1.  **Dashboard**
-    - Show total stock available in KG
+    - Show total stock available in units
     - Show total stock value in PKR
-    - Show current average price per 40 KG (1 Maund)
-    - Show current average price per 100 KG
+    - Show average purchase price per 1, 10, and 100 units
     - Show recent transactions list
 
 2.  **Add Purchase (Stock In)**
-    - Form fields: Date, Item Name, Quantity, Quantity Unit (KG / Maund 40kg / 100kg bag), Rate, Rate Unit (Per 40 KG / Per 100 KG)
-    - When user enters rate per 40 KG, automatically show converted rate per 100 KG, and vice versa.
-    - Formula: Rate per 100 KG = (Rate per 40 KG / 40) * 100
+    - Form fields: Date, Product Name, Quantity, Quantity Unit (1 / 10 / 100 units), Rate, and Rate Unit (per 1 / 10 / 100 units)
+    - Show the equivalent rate for another unit size when a rate is entered.
     - On save, add quantity to total stock and recalculate the new weighted average price.
-    - Weighted Average Formula: ((Old Stock KG * Old Avg Price per KG) + (New Stock KG * New Price per KG)) / (Old Stock KG + New Stock KG)
+    - Weighted Average Formula: ((Old Units * Old Avg Price per Unit) + (New Units * New Price per Unit)) / (Old Units + New Units)
 
 3.  **Add Sale (Stock Out)**
-    - Form fields: Date, Item Name, Quantity, Quantity Unit, Selling Rate, Rate Unit (Per 40 KG / Per 100 KG)
+    - Form fields: Date, Product Name, Quantity, Quantity Unit (1 / 10 / 100 units), Selling Rate, and Rate Unit (per 1 / 10 / 100 units)
     - Deduct quantity from stock.
     - Average purchase price should NOT change on sale.
-    - Show profit/loss on this sale: (Selling Price per KG - Average Purchase Price per KG) * Quantity Sold in KG
+    - Show profit/loss on this sale: (Selling Price per Unit - Average Purchase Price per Unit) * Units Sold
 
 4.  **Stock List**
-    - Support multiple items (e.g., Wheat, Rice, Sugar)
-    - For each item show: Total KG in stock, Total Maunds (KG/40), Average Price per 40 KG, Average Price per 100 KG, Total Value
+    - Support multiple products (e.g., headphones, chargers, or groceries)
+    - For each product show: Total Units in stock, Average Price per 1 / 10 / 100 units, and Total Value
 
 5.  **Transaction History**
     - List all purchases and sales with date, type, quantity, rate, and total amount

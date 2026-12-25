@@ -76,11 +76,13 @@ export function BottomDock({ screen, language, t, onNavigate, onAdd }: Props) {
               style={styles.tab}
               onPress={() => onNavigate(tab.key)}
             >
-              <MaterialCommunityIcons
-                name={tab.icon}
-                size={20}
-                color={active ? colors.green : colors.muted}
-              />
+              <View style={[styles.tabIcon, active && styles.activeTabIcon]}>
+                <MaterialCommunityIcons
+                  name={tab.icon}
+                  size={19}
+                  color={active ? colors.green : colors.muted}
+                />
+              </View>
               <Text
                 style={[
                   styles.tabLabel,
@@ -103,12 +105,13 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   dock: {
     backgroundColor: colors.card,
-    paddingHorizontal: 15,
-    paddingTop: 10,
-    paddingBottom: 15,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    borderTopWidth: 1,
+    marginHorizontal: 10,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    paddingTop: 11,
+    paddingBottom: 12,
+    borderRadius: 24,
+    borderWidth: 1,
     borderColor: colors.line,
     shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: -5 },
@@ -116,7 +119,7 @@ function createStyles(colors: ThemeColors) {
     shadowRadius: 15,
     elevation: 10,
   },
-  actions: { flexDirection: "row", gap: 9, marginBottom: 9 },
+  actions: { flexDirection: "row", gap: 9, marginBottom: 7 },
   rtl: { flexDirection: "row-reverse" },
   urduText: {
     fontFamily: urduFontFamily,
@@ -125,8 +128,8 @@ function createStyles(colors: ThemeColors) {
   },
   purchaseButton: {
     flex: 1.15,
-    minHeight: 47,
-    borderRadius: 15,
+    minHeight: 49,
+    borderRadius: 16,
     backgroundColor: colors.green,
     flexDirection: "row",
     alignItems: "center",
@@ -136,8 +139,8 @@ function createStyles(colors: ThemeColors) {
   purchaseText: { color: colors.white, fontWeight: "800", fontSize: 12 },
   saleButton: {
     flex: 0.85,
-    minHeight: 47,
-    borderRadius: 15,
+    minHeight: 49,
+    borderRadius: 16,
     backgroundColor: colors.redSurface,
     flexDirection: "row",
     alignItems: "center",
@@ -150,20 +153,28 @@ function createStyles(colors: ThemeColors) {
   tabs: { flexDirection: "row", justifyContent: "space-around" },
   tab: {
     flex: 1,
-    minHeight: 43,
+    minHeight: 49,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
+    gap: 3,
   },
+  tabIcon: {
+    width: 35,
+    height: 26,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+  },
+  activeTabIcon: { backgroundColor: colors.greenSoft },
   tabLabel: { color: colors.muted, fontSize: 10, fontWeight: "700" },
   activeLabel: { color: colors.green },
   activeDot: {
     position: "absolute",
-    bottom: -8,
-    width: 15,
-    height: 3,
+    bottom: -4,
+    width: 4,
+    height: 4,
     borderRadius: 2,
-    backgroundColor: colors.gold,
+    backgroundColor: colors.green,
   },
   });
 }

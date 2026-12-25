@@ -5,7 +5,7 @@ import type { Language, StockItem } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
-import { formatNumber, formatPKR } from "../utils/ledger";
+import { formatPKR, formatUnitQuantity } from "../utils/ledger";
 
 type Props = {
   item: StockItem;
@@ -32,8 +32,12 @@ export function InventoryCard({
   return (
     <View style={[styles.card, compact && styles.compact]}>
       <View style={[styles.top, isUrdu && styles.rtl]}>
-        <View style={styles.commodityBadge}>
-          <MaterialCommunityIcons name="grain" size={21} color={colors.green} />
+        <View style={styles.productBadge}>
+          <MaterialCommunityIcons
+            name="package-variant"
+            size={21}
+            color={colors.green}
+          />
         </View>
         <View style={styles.nameBlock}>
           <Text
@@ -46,9 +50,7 @@ export function InventoryCard({
             {displayItemName(item.item, language)}
           </Text>
           <Text style={[styles.quantity, isUrdu && styles.rtlText]}>
-            {formatNumber(item.quantityKg)} {isUrdu ? "کلو" : "KG"}
-            <Text style={styles.quantityDot}> · </Text>
-            {formatNumber(item.quantityKg / 40)} {t("maunds")}
+            {formatUnitQuantity(item.quantity, t("unit"), t("units"))}
           </Text>
         </View>
         <View style={styles.valueBlock}>
@@ -56,20 +58,26 @@ export function InventoryCard({
             {t("stockValue")}
           </Text>
           <Text style={styles.value}>
-            {formatPKR(item.quantityKg * item.averagePerKg)}
+            {formatPKR(item.quantity * item.averageCostPerUnit)}
           </Text>
         </View>
       </View>
       <View style={[styles.prices, isUrdu && styles.rtl]}>
         <Price
-          label={t("averageMaund")}
-          value={item.averagePerKg * 40}
+          label={t("averagePerUnit")}
+          value={item.averageCostPerUnit}
           language={language}
         />
         <View style={styles.divider} />
         <Price
-          label={t("average100")}
-          value={item.averagePerKg * 100}
+          label={t("averagePerTenUnits")}
+          value={item.averageCostPerUnit * 10}
+          language={language}
+        />
+        <View style={styles.divider} />
+        <Price
+          label={t("averagePerHundredUnits")}
+          value={item.averageCostPerUnit * 100}
           language={language}
         />
       </View>
@@ -95,7 +103,7 @@ export function InventoryCard({
             ]}
           >
             {minimumLevel > 0
-              ? `${t("minimumLevel")}: ${formatNumber(minimumLevel)} ${isUrdu ? "کلو" : "KG"}`
+              ? `${t("minimumLevel")}: ${formatUnitQuantity(minimumLevel, t("unit"), t("units"))}`
               : t("setMinimum")}
           </Text>
           {isLowStock && (
@@ -133,21 +141,21 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 19,
+    borderRadius: 20,
     padding: 16,
-    marginBottom: 11,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.line,
     shadowColor: colors.forestShadow,
     shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.045,
-    shadowRadius: 12,
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
     elevation: 2,
   },
   compact: { marginBottom: 9 },
   top: { flexDirection: "row", alignItems: "center" },
   rtl: { flexDirection: "row-reverse" },
-  commodityBadge: {
+  productBadge: {
     width: 46,
     height: 46,
     borderRadius: 16,
@@ -178,11 +186,11 @@ function createStyles(colors: ThemeColors) {
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },
-  priceCell: { flex: 1 },
-  priceLabel: { color: colors.muted, fontSize: 10 },
+  priceCell: { flex: 1, minWidth: 0 },
+  priceLabel: { color: colors.muted, fontSize: 9 },
   priceValue: {
     color: colors.ink,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "800",
     marginTop: 4,
   },
@@ -190,7 +198,7 @@ function createStyles(colors: ThemeColors) {
     width: 1,
     height: 28,
     backgroundColor: colors.line,
-    marginHorizontal: 12,
+    marginHorizontal: 7,
   },
   minimumButton: {
     flexDirection: "row",

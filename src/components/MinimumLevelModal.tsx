@@ -96,7 +96,7 @@ export function MinimumLevelModal({
               autoFocus
             />
             <Text style={[styles.unit, isUrdu && styles.rtlText]}>
-              {isUrdu ? "کلو" : "KG"}
+              {t("units")}
             </Text>
           </View>
           <View style={styles.buttons}>

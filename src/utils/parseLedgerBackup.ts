@@ -19,18 +19,21 @@ function isPositiveNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
-function parseTransaction(value: unknown): Transaction | null {
+export function parseLedgerTransaction(value: unknown): Transaction | null {
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
     !value.id.trim() ||
     typeof value.date !== "string" ||
     typeof value.item !== "string" ||
-    !value.item.trim() ||
-    !isPositiveNumber(value.quantityKg)
+    !value.item.trim()
   ) {
     return null;
   }
+
+  const legacy = "quantityKg" in value;
+  const quantity = legacy ? value.quantityKg : value.quantity;
+  if (!isPositiveNumber(quantity)) return null;
 
   const date = normalizeDate(value.date);
   if (!date) return null;
@@ -50,17 +53,42 @@ function parseTransaction(value: unknown): Transaction | null {
       date,
       item: value.item.trim(),
       type: "adjustment",
-      quantityKg: value.quantityKg,
+      quantity,
       direction: value.direction,
       reason: value.reason.trim(),
     };
     return adjustment;
   }
 
+  if (value.type !== "purchase" && value.type !== "sale") {
+    return null;
+  }
+
+  const ratePerUnit = legacy
+    ? isPositiveNumber(value.ratePer40)
+      ? value.ratePer40 / 40
+      : null
+    : isPositiveNumber(value.ratePerUnit)
+      ? value.ratePerUnit
+      : null;
+  const ratePer10Units = legacy
+    ? isPositiveNumber(value.ratePer40)
+      ? value.ratePer40 / 4
+      : null
+    : isPositiveNumber(value.ratePer10Units)
+      ? value.ratePer10Units
+      : null;
+  const ratePer100Units = legacy
+    ? isPositiveNumber(value.ratePer100)
+      ? value.ratePer100
+      : null
+    : isPositiveNumber(value.ratePer100Units)
+      ? value.ratePer100Units
+      : null;
   if (
-    (value.type !== "purchase" && value.type !== "sale") ||
-    !isPositiveNumber(value.ratePer40) ||
-    !isPositiveNumber(value.ratePer100) ||
+    ratePerUnit === null ||
+    ratePer10Units === null ||
+    ratePer100Units === null ||
     !isPositiveNumber(value.amount)
   ) {
     return null;
@@ -71,34 +99,23 @@ function parseTransaction(value: unknown): Transaction | null {
     date,
     item: value.item.trim(),
     type: value.type,
-    quantityKg: value.quantityKg,
-    ratePer40: value.ratePer40,
-    ratePer100: value.ratePer100,
+    quantity,
+    ratePerUnit,
+    ratePer10Units,
+    ratePer100Units,
     amount: value.amount,
   };
   return transaction;
 }
 
-export function parseLedgerBackup(json: string): LedgerBackup {
-  const value: unknown = JSON.parse(json);
-  if (
-    !isRecord(value) ||
-    value.app !== "StockBook" ||
-    value.version !== 1 ||
-    !Array.isArray(value.transactions) ||
-    value.transactions.length > 100_000 ||
-    !isRecord(value.minimumStockLevels) ||
-    Object.keys(value.minimumStockLevels).length > 100_000 ||
-    ("businessName" in value && typeof value.businessName !== "string")
-  ) {
-    throw new Error("Unsupported or invalid StockBook backup.");
+function parseTransactionList(value: unknown): Transaction[] {
+  if (!Array.isArray(value) || value.length > 100_000) {
+    throw new Error("Backup contains an invalid transaction list.");
   }
-
-  const transactions = value.transactions.map(parseTransaction);
+  const transactions = value.map(parseLedgerTransaction);
   if (!transactions.every((transaction) => transaction !== null)) {
     throw new Error("Backup contains an invalid transaction.");
   }
-
   const validTransactions = transactions.filter(
     (transaction): transaction is Transaction => transaction !== null,
   );
@@ -108,6 +125,28 @@ export function parseLedgerBackup(json: string): LedgerBackup {
   ) {
     throw new Error("Backup contains duplicate transaction IDs.");
   }
+  return validTransactions;
+}
+
+export function parseStoredTransactions(json: string): Transaction[] {
+  return parseTransactionList(JSON.parse(json) as unknown);
+}
+
+export function parseLedgerBackup(json: string): LedgerBackup {
+  const value: unknown = JSON.parse(json);
+  if (
+    !isRecord(value) ||
+    value.app !== "StockBook" ||
+    (value.version !== 1 && value.version !== 2) ||
+    !Array.isArray(value.transactions) ||
+    !isRecord(value.minimumStockLevels) ||
+    Object.keys(value.minimumStockLevels).length > 100_000 ||
+    ("businessName" in value && typeof value.businessName !== "string")
+  ) {
+    throw new Error("Unsupported or invalid StockBook backup.");
+  }
+
+  const validTransactions = parseTransactionList(value.transactions);
 
   const minimumStockLevels: [string, number][] = [];
   for (const [key, level] of Object.entries(value.minimumStockLevels)) {

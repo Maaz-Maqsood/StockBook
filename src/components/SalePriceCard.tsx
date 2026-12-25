@@ -31,7 +31,9 @@ export function SalePriceCard({ item, language, t }: Props) {
             {t("averageSalePrice")}
           </Text>
         </View>
-        <Text style={styles.average}>{formatPKR(item.averageRatePer40)}</Text>
+        <Text style={styles.average}>
+          {formatPKR(item.averageRatePerUnit)}
+        </Text>
       </View>
       <View style={styles.records}>
         {item.records.map((record) => (
@@ -39,30 +41,30 @@ export function SalePriceCard({ item, language, t }: Props) {
             <Text style={styles.date}>{formatDisplayDate(record.date)}</Text>
             <View style={styles.rateGroup}>
               <Text style={[styles.rate, isUrdu && styles.rtlText]}>
-                {formatPKR(record.ratePer40)} / {isUrdu ? t("maund") : "40 KG"}
+                {formatPKR(record.ratePerUnit)} / {t("unit")}
               </Text>
-              {record.changePer40 !== null && (
+              {record.changePerUnit !== null && (
                 <Text
                   style={[
                     styles.change,
                     isUrdu && styles.rtlText,
                     {
                       color:
-                        record.changePer40 > 0
+                        record.changePerUnit > 0
                           ? colors.green
-                          : record.changePer40 < 0
+                          : record.changePerUnit < 0
                             ? colors.red
                             : colors.muted,
                     },
                   ]}
                 >
                   {t("changeFromPrevious")}:{" "}
-                  {record.changePer40 > 0
+                  {record.changePerUnit > 0
                     ? "+"
-                    : record.changePer40 < 0
+                    : record.changePerUnit < 0
                       ? "−"
                       : ""}
-                  {formatPKR(Math.abs(record.changePer40))}
+                  {formatPKR(Math.abs(record.changePerUnit))}
                 </Text>
               )}
             </View>

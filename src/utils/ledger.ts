@@ -13,32 +13,36 @@ export const BUSINESS_NAME_KEY = "@stock_ledger_business_name";
 
 export const seedTransactions: Transaction[] = [
   {
-    id: "seed-cotton",
+    id: "seed-headphones",
     date: "2026-12-24",
-    item: "Cotton",
+    item: "Wireless headphones",
     type: "purchase",
-    quantityKg: 1127,
-    ratePer40: 9500,
-    ratePer100: 23750,
-    amount: 267662.25,
+    quantity: 18,
+    ratePerUnit: 3200,
+    ratePer10Units: 32000,
+    ratePer100Units: 320000,
+    amount: 57600,
   },
   {
-    id: "seed-wheat",
+    id: "seed-chargers",
     date: "2026-12-23",
-    item: "Wheat",
+    item: "USB-C chargers",
     type: "purchase",
-    quantityKg: 1000,
-    ratePer40: 3500,
-    ratePer100: 8750,
-    amount: 87500,
+    quantity: 30,
+    ratePerUnit: 850,
+    ratePer10Units: 8500,
+    ratePer100Units: 85000,
+    amount: 25500,
   },
 ];
 
 export const quantityOptions = [
-  { label: "KG", factor: 1 },
-  { label: "Maund (40 KG)", factor: 40 },
-  { label: "100 KG bag", factor: 100 },
-];
+  { label: "oneUnit", factor: 1 },
+  { label: "tenUnits", factor: 10 },
+  { label: "hundredUnits", factor: 100 },
+] as const;
+
+export const rateOptions = [1, 10, 100] as const;
 
 export function formatPKR(value: number) {
   return `\u2066Rs. ${Math.round(value).toLocaleString("en-PK")}\u2069`;
@@ -50,6 +54,16 @@ export function formatNumber(value: number, digits = 1) {
     maximumFractionDigits: digits,
   });
   return `\u2066${formatted}\u2069`;
+}
+
+export function formatUnitQuantity(
+  value: number,
+  unit: string,
+  units: string,
+) {
+  return `${formatNumber(value, Number.isInteger(value) ? 0 : 1)} ${
+    value === 1 ? unit : units
+  }`;
 }
 
 export function formatDisplayDate(value: string, short = false) {
@@ -96,13 +110,13 @@ export function getStockOnDate(
     ) {
       return quantity;
     }
-    if (transaction.type === "purchase") return quantity + transaction.quantityKg;
-    if (transaction.type === "sale") return quantity - transaction.quantityKg;
+    if (transaction.type === "purchase") return quantity + transaction.quantity;
+    if (transaction.type === "sale") return quantity - transaction.quantity;
     return (
       quantity +
       (transaction.direction === "increase"
-        ? transaction.quantityKg
-        : -transaction.quantityKg)
+        ? transaction.quantity
+        : -transaction.quantity)
     );
   }, 0);
 }
@@ -119,41 +133,41 @@ export function calculateStock(
       if (!key) return;
       const current = stock.get(key) || {
         item: transaction.item.trim(),
-        quantityKg: 0,
-        averagePerKg: 0,
+        quantity: 0,
+        averageCostPerUnit: 0,
       };
 
       if (transaction.type === "purchase") {
-        const totalKg = current.quantityKg + transaction.quantityKg;
-        current.averagePerKg =
-          totalKg > 0
-            ? (current.quantityKg * current.averagePerKg +
-                transaction.quantityKg * (transaction.ratePer40 / 40)) /
-              totalKg
+        const totalUnits = current.quantity + transaction.quantity;
+        current.averageCostPerUnit =
+          totalUnits > 0
+            ? (current.quantity * current.averageCostPerUnit +
+                transaction.quantity * transaction.ratePerUnit) /
+              totalUnits
             : 0;
-        current.quantityKg = totalKg;
+        current.quantity = totalUnits;
       } else if (transaction.type === "adjustment") {
-        current.quantityKg = Math.max(
+        current.quantity = Math.max(
           0,
-          current.quantityKg +
+          current.quantity +
             (transaction.direction === "increase"
-              ? transaction.quantityKg
-              : -transaction.quantityKg),
+              ? transaction.quantity
+              : -transaction.quantity),
         );
-        if (current.quantityKg === 0) current.averagePerKg = 0;
+        if (current.quantity === 0) current.averageCostPerUnit = 0;
       } else {
-        current.quantityKg = Math.max(
+        current.quantity = Math.max(
           0,
-          current.quantityKg - transaction.quantityKg,
+          current.quantity - transaction.quantity,
         );
-        if (current.quantityKg === 0) current.averagePerKg = 0;
+        if (current.quantity === 0) current.averageCostPerUnit = 0;
       }
       stock.set(key, current);
     });
 
   return includeEmpty
     ? Array.from(stock.values())
-    : Array.from(stock.values()).filter((item) => item.quantityKg > 0);
+    : Array.from(stock.values()).filter((item) => item.quantity > 0);
 }
 
 export function calculateSalePriceIndex(
@@ -163,9 +177,9 @@ export function calculateSalePriceIndex(
     string,
     {
       item: string;
-      totalKg: number;
+      totalUnits: number;
       totalAmount: number;
-      previousRatePer40: number | null;
+      previousRatePerUnit: number | null;
       records: SalePriceItem["records"];
     }
   >();
@@ -177,31 +191,31 @@ export function calculateSalePriceIndex(
       const key = transaction.item.trim().toLowerCase();
       const item = items.get(key) || {
         item: transaction.item.trim(),
-        totalKg: 0,
+        totalUnits: 0,
         totalAmount: 0,
-        previousRatePer40: null,
+        previousRatePerUnit: null,
         records: [],
       };
       item.records.push({
         id: transaction.id,
         date: transaction.date,
-        ratePer40: transaction.ratePer40,
-        changePer40:
-          item.previousRatePer40 === null
+        ratePerUnit: transaction.ratePerUnit,
+        changePerUnit:
+          item.previousRatePerUnit === null
             ? null
-            : transaction.ratePer40 - item.previousRatePer40,
+            : transaction.ratePerUnit - item.previousRatePerUnit,
       });
-      item.previousRatePer40 = transaction.ratePer40;
-      item.totalKg += transaction.quantityKg;
-      item.totalAmount += transaction.quantityKg * (transaction.ratePer40 / 40);
+      item.previousRatePerUnit = transaction.ratePerUnit;
+      item.totalUnits += transaction.quantity;
+      item.totalAmount += transaction.amount;
       items.set(key, item);
     });
 
   return Array.from(items.values())
     .map((item) => ({
       item: item.item,
-      totalKg: item.totalKg,
-      averageRatePer40: (item.totalAmount / item.totalKg) * 40,
+      totalUnits: item.totalUnits,
+      averageRatePerUnit: item.totalAmount / item.totalUnits,
       records: [...item.records].reverse(),
     }))
     .sort((a, b) => a.item.localeCompare(b.item));
@@ -224,22 +238,22 @@ export function calculateSaleProfit(
     if (entry.item.toLowerCase() !== transaction.item.toLowerCase()) return;
     if (entry.type === "purchase") {
       const oldValue = quantity * average;
-      quantity += entry.quantityKg;
+      quantity += entry.quantity;
       average = quantity
-        ? (oldValue + entry.quantityKg * (entry.ratePer40 / 40)) / quantity
+        ? (oldValue + entry.quantity * entry.ratePerUnit) / quantity
         : 0;
     } else if (entry.type === "adjustment") {
       quantity = Math.max(
         0,
         quantity +
           (entry.direction === "increase"
-            ? entry.quantityKg
-            : -entry.quantityKg),
+            ? entry.quantity
+            : -entry.quantity),
       );
       if (quantity === 0) average = 0;
     } else {
-      quantity = Math.max(0, quantity - entry.quantityKg);
+      quantity = Math.max(0, quantity - entry.quantity);
     }
   });
-  return (transaction.ratePer40 / 40 - average) * transaction.quantityKg;
+  return (transaction.ratePerUnit - average) * transaction.quantity;
 }

@@ -7,12 +7,13 @@ type TransactionBase = {
   id: string;
   date: string;
   item: string;
-  quantityKg: number;
+  quantity: number;
 };
 
 type TradeTransactionFields = {
-  ratePer40: number;
-  ratePer100: number;
+  ratePerUnit: number;
+  ratePer10Units: number;
+  ratePer100Units: number;
   amount: number;
 };
 
@@ -30,20 +31,20 @@ export type Transaction = TradeTransaction | StockAdjustment;
 
 export type StockItem = {
   item: string;
-  quantityKg: number;
-  averagePerKg: number;
+  quantity: number;
+  averageCostPerUnit: number;
 };
 
 export type SalePriceRecord = {
   id: string;
   date: string;
-  ratePer40: number;
-  changePer40: number | null;
+  ratePerUnit: number;
+  changePerUnit: number | null;
 };
 
 export type SalePriceItem = {
   item: string;
-  totalKg: number;
-  averageRatePer40: number;
+  totalUnits: number;
+  averageRatePerUnit: number;
   records: SalePriceRecord[];
 };

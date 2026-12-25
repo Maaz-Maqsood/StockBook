@@ -21,13 +21,14 @@ import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
 import {
-  formatNumber,
   formatInputDate,
   formatPKR,
   getStockOnDate,
   normalizeDate,
   quantityOptions,
+  rateOptions,
   today,
+  formatUnitQuantity,
 } from "../utils/ledger";
 
 type Props = {
@@ -56,29 +57,27 @@ export function TransactionFormModal({
   const [item, setItem] = useState(editing?.item || "");
   const [date, setDate] = useState(formatInputDate(editing?.date || today()));
   const [quantity, setQuantity] = useState(
-    editing ? String(editing.quantityKg) : "",
+    editing ? String(editing.quantity) : "",
   );
-  const [quantityUnit, setQuantityUnit] = useState("KG");
-  const [rate, setRate] = useState(editing ? String(editing.ratePer40) : "");
-  const [rateUnit, setRateUnit] = useState("40");
+  const [quantityUnit, setQuantityUnit] = useState(1);
+  const [rate, setRate] = useState(
+    editing ? String(editing.ratePerUnit) : "",
+  );
+  const [rateUnit, setRateUnit] = useState<(typeof rateOptions)[number]>(1);
   const isUrdu = language === "ur";
   const isSale = type === "sale";
 
   const quantityNumber = Number(quantity);
   const rateNumber = Number(rate);
   const quantityFactor =
-    quantityOptions.find((option) => option.label === quantityUnit)?.factor ||
-    1;
-  const quantityKg = quantityNumber * quantityFactor;
-  const ratePer40 = rateUnit === "40" ? rateNumber : (rateNumber / 100) * 40;
-  const convertedRate =
-    rateNumber > 0
-      ? rateUnit === "40"
-        ? (rateNumber / 40) * 100
-        : (rateNumber / 100) * 40
-      : 0;
-  const saleTotal =
-    quantityKg * (rateUnit === "40" ? rateNumber / 40 : rateNumber / 100);
+    quantityOptions.find((option) => option.factor === quantityUnit)?.factor ?? 1;
+  const quantityUnits = quantityNumber * quantityFactor;
+  const ratePerUnit = rateNumber / rateUnit;
+  const conversionRateUnit = rateUnit === 1 ? 10 : rateUnit === 10 ? 100 : 10;
+  const convertedRate = ratePerUnit * conversionRateUnit;
+  const conversionRateLabel =
+    conversionRateUnit === 10 ? t("perTenUnits") : t("perHundredUnits");
+  const saleTotal = quantityUnits * ratePerUnit;
 
   const save = () => {
     const normalizedDate = normalizeDate(date);
@@ -86,7 +85,9 @@ export function TransactionFormModal({
     if (
       !cleanItem ||
       !normalizedDate ||
+      !Number.isFinite(quantityNumber) ||
       quantityNumber <= 0 ||
+      !Number.isFinite(rateNumber) ||
       rateNumber <= 0
     ) {
       Alert.alert(
@@ -101,10 +102,13 @@ export function TransactionFormModal({
         0,
         getStockOnDate(transactions, cleanItem, normalizedDate, editing?.id),
       );
-      if (quantityKg > available) {
+      if (quantityUnits > available) {
         Alert.alert(
           t("lowStock"),
-          t("availableOnly").replace("{quantity}", formatNumber(available)),
+          t("availableOnly").replace(
+            "{quantity}",
+            formatUnitQuantity(available, t("unit"), t("units")),
+          ),
         );
         return;
       }
@@ -116,10 +120,11 @@ export function TransactionFormModal({
       date: normalizedDate,
       item: cleanItem,
       type,
-      quantityKg,
-      ratePer40,
-      ratePer100: rateUnit === "40" ? (rateNumber / 40) * 100 : rateNumber,
-      amount: quantityKg * (ratePer40 / 40),
+      quantity: quantityUnits,
+      ratePerUnit,
+      ratePer10Units: ratePerUnit * 10,
+      ratePer100Units: ratePerUnit * 100,
+      amount: saleTotal,
     });
   };
 
@@ -175,13 +180,13 @@ export function TransactionFormModal({
             <FieldLabel
               label={t("itemName")}
               language={language}
-              icon="grain"
+              icon="package-variant"
             />
             <TextInput
               style={[styles.input, isUrdu && styles.rtlText]}
               value={item}
               onChangeText={setItem}
-              placeholder={isUrdu ? "مثلاً گندم" : "e.g. Wheat"}
+              placeholder={isUrdu ? "مثلاً ہیڈفون" : "e.g. Wireless headphones"}
               placeholderTextColor={colors.placeholder}
             />
 
@@ -201,7 +206,7 @@ export function TransactionFormModal({
             <FieldLabel
               label={t("quantity")}
               language={language}
-              icon="weight-kilogram"
+              icon="package-variant"
             />
             <View style={[styles.quantityRow, isUrdu && styles.rtl]}>
               <TextInput
@@ -214,21 +219,15 @@ export function TransactionFormModal({
               />
               <View style={[styles.unitChoices, isUrdu && styles.rtl]}>
                 {quantityOptions.map((option) => {
-                  const selected = quantityUnit === option.label;
-                  const label =
-                    option.label === "Maund (40 KG)"
-                      ? t("maund")
-                      : option.label === "100 KG bag"
-                        ? t("bag100")
-                        : t("kg");
+                  const selected = quantityUnit === option.factor;
                   return (
                     <TouchableOpacity
-                      key={option.label}
+                      key={option.factor}
                       style={[
                         styles.unitChoice,
                         selected && styles.selectedUnit,
                       ]}
-                      onPress={() => setQuantityUnit(option.label)}
+                      onPress={() => setQuantityUnit(option.factor)}
                     >
                       <Text
                         style={[
@@ -237,7 +236,7 @@ export function TransactionFormModal({
                           isUrdu && styles.rtlText,
                         ]}
                       >
-                        {label}
+                        {t(option.label)}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -260,7 +259,7 @@ export function TransactionFormModal({
                 placeholderTextColor={colors.placeholder}
               />
               <View style={[styles.rateChoices, isUrdu && styles.rtl]}>
-                {(["40", "100"] as const).map((unit) => {
+                {rateOptions.map((unit) => {
                   const selected = rateUnit === unit;
                   return (
                     <TouchableOpacity
@@ -278,7 +277,13 @@ export function TransactionFormModal({
                           isUrdu && styles.rtlText,
                         ]}
                       >
-                        {unit === "40" ? t("per40") : t("per100")}
+                        {t(
+                          unit === 1
+                            ? "perUnit"
+                            : unit === 10
+                              ? "perTenUnits"
+                              : "perHundredUnits",
+                        )}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -294,8 +299,7 @@ export function TransactionFormModal({
                   color={colors.green}
                 />
                 <Text style={[styles.conversionText, isUrdu && styles.rtlText]}>
-                  {rateUnit === "40" ? t("per100") : t("per40")}:{" "}
-                  {formatPKR(convertedRate)}
+                  {conversionRateLabel}: {formatPKR(convertedRate)}
                 </Text>
               </View>
             )}
@@ -351,7 +355,7 @@ function FieldLabel({
   label: string;
   language: Language;
   icon:
-    | "grain"
+    | "package-variant"
     | "calendar-month-outline"
     | "weight-kilogram"
     | "cash-multiple";

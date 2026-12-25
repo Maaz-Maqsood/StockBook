@@ -4,7 +4,11 @@ import { displayItemName, type Translate } from "../data/translations";
 import type { Language, Transaction } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
-import { formatDisplayDate, formatNumber, formatPKR } from "../utils/ledger";
+import {
+  formatDisplayDate,
+  formatPKR,
+  formatUnitQuantity,
+} from "../utils/ledger";
 import { urduFontFamily } from "../theme/typography";
 
 type Props = {
@@ -69,7 +73,11 @@ export function TransactionRow({
                 ]}
               >
                 {adjustmentIncrease ? "+" : "−"}
-                {formatNumber(transaction.quantityKg)} {t("kg")}
+                {formatUnitQuantity(
+                  transaction.quantity,
+                  t("unit"),
+                  t("units"),
+                )}
               </Text>
             ) : (
               <Text style={[styles.amount, !purchase && styles.saleAmount]}>
@@ -89,9 +97,12 @@ export function TransactionRow({
             ) : (
               <>
                 {purchase ? t("purchase") : t("sale")} ·{" "}
-                {formatNumber(transaction.quantityKg)} {t("kg")} ·{" "}
-                {formatPKR(transaction.ratePer40)} /{" "}
-                {isUrdu ? t("maund") : "40 KG"} ·{" "}
+                {formatUnitQuantity(
+                  transaction.quantity,
+                  t("unit"),
+                  t("units"),
+                )}{" "}
+                · {formatPKR(transaction.ratePerUnit)} / {t("unit")} ·{" "}
                 {formatDisplayDate(transaction.date)}
               </>
             )}
@@ -141,11 +152,16 @@ function createStyles(colors: ThemeColors) {
   return StyleSheet.create({
   card: {
     backgroundColor: colors.card,
-    borderRadius: 17,
-    padding: 13,
-    marginBottom: 9,
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: colors.line,
+    shadowColor: colors.forestShadow,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.025,
+    shadowRadius: 8,
+    elevation: 1,
   },
   main: { flexDirection: "row", alignItems: "center" },
   rtl: { flexDirection: "row-reverse" },

@@ -105,12 +105,14 @@ export function ScreenHeader({
 function createStyles(colors: import("../theme/colors").ThemeColors) {
   return StyleSheet.create({
   container: {
-    minHeight: 76,
+    minHeight: 82,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingTop: 10,
-    paddingBottom: 10,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.1)",
   },
   rtl: { flexDirection: "row-reverse" },
   rtlText: {
@@ -122,20 +124,33 @@ function createStyles(colors: import("../theme/colors").ThemeColors) {
   rtlTitle: { lineHeight: 34 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 7 },
   brandMark: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
+    width: 48,
+    height: 48,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
   },
   brandLogo: {
-    width: 44,
-    height: 44,
+    width: 43,
+    height: 43,
   },
   titleBlock: { flex: 1 },
-  title: { color: "#FFFFFF", fontSize: 20, fontWeight: "800" },
-  subtitle: { color: colors.headerMuted, fontSize: 11, marginTop: 2 },
+  title: {
+    color: "#FFFFFF",
+    fontSize: 21,
+    fontWeight: "800",
+    letterSpacing: -0.35,
+  },
+  subtitle: {
+    color: colors.forestText,
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 3,
+  },
   subtitleRow: {
     alignSelf: "flex-start",
     maxWidth: "100%",
@@ -144,7 +159,7 @@ function createStyles(colors: import("../theme/colors").ThemeColors) {
     gap: 4,
   },
   languageButton: {
-    height: 36,
+    height: 38,
     minWidth: 58,
     borderRadius: 18,
     backgroundColor: colors.greenSoft,
@@ -155,8 +170,8 @@ function createStyles(colors: import("../theme/colors").ThemeColors) {
     paddingHorizontal: 10,
   },
   themeButton: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 18,
     backgroundColor: colors.greenSoft,
     alignItems: "center",
