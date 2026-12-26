@@ -1,4 +1,5 @@
 import type { Transaction } from "../types/ledger";
+import type { CurrencyCode } from "../data/currencies";
 import { createExportFilename } from "./exportFilename";
 import { saveFile } from "./saveFile";
 
@@ -14,6 +15,7 @@ export async function exportLedger(
   transactions: Transaction[],
   minimumLevels: Record<string, number>,
   businessName: string,
+  currency: CurrencyCode,
 ) {
   const exportDate = new Date().toISOString().slice(0, 10);
   if (format === "csv") {
@@ -23,10 +25,10 @@ export async function exportLedger(
         "Type",
         "Product",
         "Quantity (units)",
-        "Rate / unit",
-        "Rate / 10 units",
-        "Rate / 100 units",
-        "Total (PKR)",
+        `Rate / unit (${currency})`,
+        `Rate / 10 units (${currency})`,
+        `Rate / 100 units (${currency})`,
+        `Total (${currency})`,
         "Adjustment direction",
         "Reason",
       ],
@@ -75,6 +77,7 @@ export async function exportLedger(
       version: 2,
       exportedAt: new Date().toISOString(),
       businessName,
+      currency,
       transactions,
       minimumStockLevels: minimumLevels,
     },

@@ -4,12 +4,15 @@ import type {
   TradeTransaction,
   Transaction,
 } from "../types/ledger";
+import { currencies, type CurrencyCode } from "../data/currencies";
 
 export const STORAGE_KEY = "@stock_ledger_transactions";
 export const LANGUAGE_KEY = "@stock_ledger_language";
 export const LOW_STOCK_KEY = "@stock_ledger_low_stock_levels";
 export const THEME_KEY = "@stock_ledger_theme";
 export const BUSINESS_NAME_KEY = "@stock_ledger_business_name";
+export const CURRENCY_KEY = "@stock_ledger_currency";
+export const DEFAULT_CURRENCY: CurrencyCode = "PKR";
 
 export const seedTransactions: Transaction[] = [
   {
@@ -44,8 +47,29 @@ export const quantityOptions = [
 
 export const rateOptions = [1, 10, 100] as const;
 
-export function formatPKR(value: number) {
-  return `\u2066Rs. ${Math.round(value).toLocaleString("en-PK")}\u2069`;
+const currencyFormatters = new Map<CurrencyCode, Intl.NumberFormat>();
+
+export function formatCurrency(
+  value: number,
+  currency: CurrencyCode = DEFAULT_CURRENCY,
+) {
+  if (currency === "PKR") {
+    return `\u2066Rs. ${Math.round(value).toLocaleString("en-PK")}\u2069`;
+  }
+
+  let formatter = currencyFormatters.get(currency);
+  if (!formatter) {
+    if (!currencies.some((entry) => entry.code === currency)) {
+      throw new Error(`Unsupported currency code: ${currency}`);
+    }
+    formatter = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      currencyDisplay: "code",
+    });
+    currencyFormatters.set(currency, formatter);
+  }
+  return `\u2066${formatter.format(value)}\u2069`;
 }
 
 export function formatNumber(value: number, digits = 1) {

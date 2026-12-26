@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { SectionHeading } from "../components/SectionHeading";
+import type { CurrencyCode } from "../data/currencies";
 import type { Translate } from "../data/translations";
 import type { Language, Transaction } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
@@ -18,7 +19,7 @@ import { urduFontFamily } from "../theme/typography";
 import {
   calculateSaleProfit,
   formatInputDate,
-  formatPKR,
+  formatCurrency,
   formatUnitQuantity,
   normalizeDate,
   today,
@@ -32,6 +33,7 @@ import { exportReportPdf } from "../utils/reportPdf";
 
 type Props = {
   transactions: Transaction[];
+  currency: CurrencyCode;
   language: Language;
   businessName: string;
   t: Translate;
@@ -39,6 +41,7 @@ type Props = {
 
 export function ReportsScreen({
   transactions,
+  currency,
   language,
   businessName,
   t,
@@ -110,6 +113,7 @@ export function ReportsScreen({
       );
       const html = buildReportPdfHtml({
         businessName,
+        currency,
         language,
         summary,
         t,
@@ -219,19 +223,19 @@ export function ReportsScreen({
             <MetricCard
               icon="basket-plus-outline"
               label={t("purchaseTotal")}
-              value={formatPKR(summary.purchasesAmount)}
+              value={formatCurrency(summary.purchasesAmount, currency)}
               colors={colors}
             />
             <MetricCard
               icon="basket-minus-outline"
               label={t("salesTotal")}
-              value={formatPKR(summary.salesAmount)}
+              value={formatCurrency(summary.salesAmount, currency)}
               colors={colors}
             />
             <MetricCard
               icon="chart-line"
               label={t("realizedProfit")}
-              value={formatPKR(summary.profit)}
+              value={formatCurrency(summary.profit, currency)}
               colors={colors}
               positive={summary.profit >= 0}
             />

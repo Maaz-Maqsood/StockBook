@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import type { CurrencyCode } from "../data/currencies";
 import type { Translate } from "../data/translations";
 import type {
   Language,
@@ -22,7 +23,7 @@ import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
 import {
   formatInputDate,
-  formatPKR,
+  formatCurrency,
   getStockOnDate,
   normalizeDate,
   quantityOptions,
@@ -33,6 +34,7 @@ import {
 
 type Props = {
   visible: boolean;
+  currency: CurrencyCode;
   type: TradeTransactionType | null;
   editing: TradeTransaction | null;
   transactions: Transaction[];
@@ -44,6 +46,7 @@ type Props = {
 
 export function TransactionFormModal({
   visible,
+  currency,
   type,
   editing,
   transactions,
@@ -299,7 +302,7 @@ export function TransactionFormModal({
                   color={colors.green}
                 />
                 <Text style={[styles.conversionText, isUrdu && styles.rtlText]}>
-                  {conversionRateLabel}: {formatPKR(convertedRate)}
+                  {conversionRateLabel}: {formatCurrency(convertedRate, currency)}
                 </Text>
               </View>
             )}
@@ -310,7 +313,7 @@ export function TransactionFormModal({
                   {t("saleAmount")}
                 </Text>
                 <Text style={styles.saleTotalValue}>
-                  {formatPKR(saleTotal)}
+                  {formatCurrency(saleTotal, currency)}
                 </Text>
               </View>
             )}

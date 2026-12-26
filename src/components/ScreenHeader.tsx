@@ -1,31 +1,24 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { Language } from "../types/ledger";
-import type { ThemeMode } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import type { Translate } from "../data/translations";
 import { urduFontFamily } from "../theme/typography";
 
 type Props = {
   language: Language;
-  themeMode: ThemeMode;
   t: Translate;
   title: string;
   subtitle: string;
-  onEditBusinessName: () => void;
-  onToggleLanguage: () => void;
-  onToggleTheme: () => void;
+  onOpenSettings: () => void;
 };
 
 export function ScreenHeader({
   language,
-  themeMode,
   t,
   title,
   subtitle,
-  onEditBusinessName,
-  onToggleLanguage,
-  onToggleTheme,
+  onOpenSettings,
 }: Props) {
   const isUrdu = language === "ur";
   const { colors } = useTheme();
@@ -41,6 +34,9 @@ export function ScreenHeader({
       </View>
       <View style={styles.titleBlock}>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
           style={[
             styles.title,
             isUrdu && styles.rtlText,
@@ -49,12 +45,7 @@ export function ScreenHeader({
         >
           {title}
         </Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={t("editBusinessName")}
-          style={[styles.subtitleRow, isUrdu && styles.rtl]}
-          onPress={onEditBusinessName}
-        >
+        <View style={[styles.subtitleRow, isUrdu && styles.rtl]}>
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
@@ -62,40 +53,20 @@ export function ScreenHeader({
           >
             {subtitle}
           </Text>
-          <MaterialCommunityIcons
-            name="pencil-outline"
-            size={12}
-            color={colors.headerMuted}
-          />
-        </TouchableOpacity>
+        </View>
       </View>
       <View style={styles.headerActions}>
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={
-            themeMode === "dark"
-              ? t("switchToLightTheme")
-              : t("switchToDarkTheme")
-          }
-          style={styles.themeButton}
-          onPress={onToggleTheme}
+          accessibilityLabel={t("settingsTitle")}
+          style={styles.settingsButton}
+          onPress={onOpenSettings}
         >
           <MaterialCommunityIcons
-            name={themeMode === "dark" ? "white-balance-sunny" : "weather-night"}
-            size={18}
-            color={colors.ink}
+            name="cog-outline"
+            size={21}
+            color={colors.gold}
           />
-        </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={
-            isUrdu ? "انگریزی میں تبدیل کریں" : "Switch to Urdu"
-          }
-          style={styles.languageButton}
-          onPress={onToggleLanguage}
-        >
-          <MaterialCommunityIcons name="translate" size={16} color={colors.ink} />
-          <Text style={styles.languageText}>{isUrdu ? "EN" : "اردو"}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -158,25 +129,15 @@ function createStyles(colors: import("../theme/colors").ThemeColors) {
     alignItems: "center",
     gap: 4,
   },
-  languageButton: {
-    height: 38,
-    minWidth: 58,
-    borderRadius: 18,
-    backgroundColor: colors.greenSoft,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-  },
-  themeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 18,
-    backgroundColor: colors.greenSoft,
+  settingsButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: "rgba(229,188,108,0.36)",
+    backgroundColor: "rgba(229,188,108,0.08)",
     alignItems: "center",
     justifyContent: "center",
   },
-  languageText: { color: colors.ink, fontWeight: "800", fontSize: 12 },
   });
 }

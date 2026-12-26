@@ -1,7 +1,8 @@
 import type { Translate } from "../data/translations";
+import type { CurrencyCode } from "../data/currencies";
 import type { Language, Transaction } from "../types/ledger";
 import { createExportFilename } from "./exportFilename";
-import { formatInputDate, formatPKR, formatUnitQuantity } from "./ledger";
+import { formatCurrency, formatInputDate, formatUnitQuantity } from "./ledger";
 
 export type ReportSummary = {
   purchasesAmount: number;
@@ -18,6 +19,7 @@ export type ReportSummary = {
 
 type ReportPdfInput = {
   businessName: string;
+  currency: CurrencyCode;
   language: Language;
   summary: ReportSummary;
   t: Translate;
@@ -49,6 +51,7 @@ function getActivityLabel(entry: Transaction, t: Translate) {
 
 export function buildReportPdfHtml({
   businessName,
+  currency,
   language,
   summary,
   t,
@@ -68,11 +71,11 @@ export function buildReportPdfHtml({
           const rate =
             entry.type === "adjustment"
               ? "—"
-              : `${valueHtml(formatPKR(entry.ratePerUnit))} / ${valueHtml(t("unit"))}`;
+              : `${valueHtml(formatCurrency(entry.ratePerUnit, currency))} / ${valueHtml(t("unit"))}`;
           const amount =
             entry.type === "adjustment"
               ? "—"
-              : valueHtml(formatPKR(entry.amount));
+              : valueHtml(formatCurrency(entry.amount, currency));
           const quantity = formatUnitQuantity(
             entry.quantity,
             t("unit"),
@@ -277,15 +280,15 @@ export function buildReportPdfHtml({
         <div class="metrics">
           <div class="metric">
             <div class="metric-label">${valueHtml(t("purchaseTotal"))}</div>
-            <div class="metric-value" dir="ltr">${valueHtml(formatPKR(summary.purchasesAmount))}</div>
+            <div class="metric-value" dir="ltr">${valueHtml(formatCurrency(summary.purchasesAmount, currency))}</div>
           </div>
           <div class="metric">
             <div class="metric-label">${valueHtml(t("salesTotal"))}</div>
-            <div class="metric-value" dir="ltr">${valueHtml(formatPKR(summary.salesAmount))}</div>
+            <div class="metric-value" dir="ltr">${valueHtml(formatCurrency(summary.salesAmount, currency))}</div>
           </div>
           <div class="metric">
             <div class="metric-label">${valueHtml(t("realizedProfit"))}</div>
-            <div class="metric-value ${summary.profit >= 0 ? "green" : "red"}" dir="ltr">${valueHtml(formatPKR(summary.profit))}</div>
+            <div class="metric-value ${summary.profit >= 0 ? "green" : "red"}" dir="ltr">${valueHtml(formatCurrency(summary.profit, currency))}</div>
           </div>
         </div>
         <div class="details">

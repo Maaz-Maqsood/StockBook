@@ -11,6 +11,7 @@ import { InventoryCard } from "../components/InventoryCard";
 import { MinimumLevelModal } from "../components/MinimumLevelModal";
 import { SectionHeading } from "../components/SectionHeading";
 import { StockAdjustmentModal } from "../components/StockAdjustmentModal";
+import type { CurrencyCode } from "../data/currencies";
 import type { Translate } from "../data/translations";
 import type {
   Language,
@@ -21,9 +22,10 @@ import type {
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
-import { formatPKR, formatUnitQuantity } from "../utils/ledger";
+import { formatCurrency, formatUnitQuantity } from "../utils/ledger";
 
 type Props = {
+  currency: CurrencyCode;
   stock: StockItem[];
   language: Language;
   t: Translate;
@@ -35,6 +37,7 @@ type Props = {
 };
 
 export function StockScreen({
+  currency,
   stock,
   language,
   t,
@@ -106,7 +109,9 @@ export function StockScreen({
           <Text style={[styles.label, isUrdu && styles.rtlText]}>
             {t("stockValue")}
           </Text>
-          <Text style={styles.number}>{formatPKR(totalValue)}</Text>
+          <Text style={styles.number}>
+            {formatCurrency(totalValue, currency)}
+          </Text>
         </View>
       </View>
       <TouchableOpacity
@@ -160,6 +165,7 @@ export function StockScreen({
           <InventoryCard
             key={item.item}
             item={item}
+            currency={currency}
             language={language}
             t={t}
             minimumLevel={minimumLevel}

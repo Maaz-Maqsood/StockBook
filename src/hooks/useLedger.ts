@@ -2,15 +2,19 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import type { Language, Transaction } from "../types/ledger";
+import type { CurrencyCode } from "../data/currencies";
 import type { ThemeMode } from "../theme/colors";
 import {
   parseStoredTransactions,
   type LedgerBackup,
 } from "../utils/parseLedgerBackup";
+import { isCurrencyCode } from "../data/currencies";
 import {
   calculateSalePriceIndex,
   calculateStock,
   BUSINESS_NAME_KEY,
+  CURRENCY_KEY,
+  DEFAULT_CURRENCY,
   LANGUAGE_KEY,
   LOW_STOCK_KEY,
   seedTransactions,
@@ -31,6 +35,9 @@ export function useLedger() {
   const [businessName, setBusinessName] = useState("");
   const [businessNameLoaded, setBusinessNameLoaded] = useState(false);
   const [businessNameLoadError, setBusinessNameLoadError] = useState(false);
+  const [currency, setCurrency] = useState<CurrencyCode>(DEFAULT_CURRENCY);
+  const [currencyLoaded, setCurrencyLoaded] = useState(false);
+  const [currencyLoadError, setCurrencyLoadError] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(BUSINESS_NAME_KEY)
@@ -42,6 +49,19 @@ export function useLedger() {
         console.error("Could not load the business name.", error);
         setBusinessNameLoadError(true);
         setBusinessNameLoaded(true);
+      });
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.getItem(CURRENCY_KEY)
+      .then((value) => {
+        if (isCurrencyCode(value)) setCurrency(value);
+        setCurrencyLoaded(true);
+      })
+      .catch((error) => {
+        console.error("Could not load the currency setting.", error);
+        setCurrencyLoadError(true);
+        setCurrencyLoaded(true);
       });
   }, []);
 
@@ -137,6 +157,11 @@ export function useLedger() {
     setBusinessName(cleanName);
   };
 
+  const saveCurrency = async (nextCurrency: CurrencyCode) => {
+    await AsyncStorage.setItem(CURRENCY_KEY, nextCurrency);
+    setCurrency(nextCurrency);
+  };
+
   const restoreLedger = async (backup: LedgerBackup) => {
     const values: [string, string][] = [
       [STORAGE_KEY, JSON.stringify(backup.transactions)],
@@ -145,11 +170,17 @@ export function useLedger() {
     if (backup.businessName !== undefined) {
       values.push([BUSINESS_NAME_KEY, backup.businessName]);
     }
+    if (backup.currency !== undefined) {
+      values.push([CURRENCY_KEY, backup.currency]);
+    }
     await AsyncStorage.multiSet(values);
     setTransactions(backup.transactions);
     setMinimumLevels(backup.minimumStockLevels);
     if (backup.businessName !== undefined) {
       setBusinessName(backup.businessName);
+    }
+    if (backup.currency !== undefined) {
+      setCurrency(backup.currency);
     }
   };
 
@@ -185,8 +216,13 @@ export function useLedger() {
     businessNameLoaded,
     businessNameLoadError,
     saveBusinessName,
+    currency,
+    currencyLoaded,
+    currencyLoadError,
+    saveCurrency,
     restoreLedger,
-    restoreReady: loaded && minimumLevelsLoaded && businessNameLoaded,
+    restoreReady:
+      loaded && minimumLevelsLoaded && businessNameLoaded && currencyLoaded,
     saveTransaction,
     setMinimumLevel,
     deleteTransaction: (transaction: Transaction) =>

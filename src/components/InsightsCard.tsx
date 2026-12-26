@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
+import type { CurrencyCode } from "../data/currencies";
 import { displayItemName, type Translate } from "../data/translations";
 import type { Language, SalePriceItem, Transaction } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
@@ -8,10 +9,11 @@ import { urduFontFamily } from "../theme/typography";
 import {
   calculateSaleProfit,
   formatDisplayDate,
-  formatPKR,
+  formatCurrency,
 } from "../utils/ledger";
 
 type Props = {
+  currency: CurrencyCode;
   transactions: Transaction[];
   salePriceIndex: SalePriceItem[];
   language: Language;
@@ -19,6 +21,7 @@ type Props = {
 };
 
 export function InsightsCard({
+  currency,
   transactions,
   salePriceIndex,
   language,
@@ -57,7 +60,7 @@ export function InsightsCard({
             { color: realizedProfit < 0 ? colors.red : colors.green },
           ]}
         >
-          {formatPKR(realizedProfit)}
+          {formatCurrency(realizedProfit, currency)}
         </Text>
       </View>
 
@@ -90,7 +93,7 @@ export function InsightsCard({
                     {displayItemName(item.item, language)}
                   </Text>
                   <Text style={styles.latestPrice}>
-                    {formatPKR(records[records.length - 1].ratePerUnit)}
+                    {formatCurrency(records[records.length - 1].ratePerUnit, currency)}
                   </Text>
                 </View>
                 <View style={[styles.bars, isUrdu && styles.rtl]}>

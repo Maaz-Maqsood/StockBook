@@ -4,8 +4,10 @@ import * as DocumentPicker from "expo-document-picker";
 import { BottomDock } from "./components/BottomDock";
 import { BusinessNameSetupModal } from "./components/BusinessNameSetupModal";
 import { RestoreBackupModal } from "./components/RestoreBackupModal";
+import { SettingsModal } from "./components/SettingsModal";
 import { ScreenHeader } from "./components/ScreenHeader";
 import { TransactionFormModal } from "./components/TransactionFormModal";
+import type { CurrencyCode } from "./data/currencies";
 import { getTranslator } from "./data/translations";
 import { useLedger } from "./hooks/useLedger";
 import { exportLedger } from "./utils/exportLedger";
@@ -40,6 +42,10 @@ export function StockBookApp() {
     businessNameLoaded,
     businessNameLoadError,
     saveBusinessName,
+    currency,
+    currencyLoaded,
+    currencyLoadError,
+    saveCurrency,
     restoreLedger,
     restoreReady,
     saveTransaction,
@@ -52,10 +58,12 @@ export function StockBookApp() {
   const [editing, setEditing] = useState<TradeTransaction | null>(null);
   const [businessNameEditorVisible, setBusinessNameEditorVisible] =
     useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
   const [businessNameEditorSession, setBusinessNameEditorSession] = useState(0);
   const [pendingBackup, setPendingBackup] = useState<LedgerBackup | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
   const businessNameErrorShown = useRef(false);
+  const currencyErrorShown = useRef(false);
   const t = getTranslator(language);
   const themeColors = themeMode === "dark" ? darkColors : lightColors;
 
@@ -65,6 +73,13 @@ export function StockBookApp() {
       Alert.alert(t("businessNameLoadErrorTitle"), t("businessNameLoadErrorMessage"));
     }
   }, [businessNameLoadError, t]);
+
+  useEffect(() => {
+    if (currencyLoadError && !currencyErrorShown.current) {
+      currencyErrorShown.current = true;
+      Alert.alert(t("currencyLoadErrorTitle"), t("currencyLoadErrorMessage"));
+    }
+  }, [currencyLoadError, t]);
 
   const openForm = (
     type: TradeTransactionType,
@@ -89,14 +104,32 @@ export function StockBookApp() {
     setBusinessNameEditorVisible(false);
   };
 
+  const onSelectCurrency = async (nextCurrency: CurrencyCode) => {
+    try {
+      await saveCurrency(nextCurrency);
+      return true;
+    } catch (error) {
+      console.error("Could not save the currency setting.", error);
+      Alert.alert(t("currencySaveErrorTitle"), t("currencySaveErrorMessage"));
+      return false;
+    }
+  };
+
   const openBusinessNameEditor = () => {
+    setSettingsVisible(false);
     setBusinessNameEditorSession((session) => session + 1);
     setBusinessNameEditorVisible(true);
   };
 
   const onExport = async (format: "csv" | "json") => {
     try {
-      await exportLedger(format, transactions, minimumLevels, businessName);
+      await exportLedger(
+        format,
+        transactions,
+        minimumLevels,
+        businessName,
+        currency,
+      );
     } catch (error) {
       console.error("Could not export StockBook data.", error);
       Alert.alert(t("exportError"), t("exportErrorMessage"));
@@ -153,22 +186,16 @@ export function StockBookApp() {
         <View style={[styles.header, { backgroundColor: themeColors.forest }]}>
           <ScreenHeader
             language={language}
-            themeMode={themeMode}
             t={t}
             title={t("brand")}
             subtitle={businessName}
-            onToggleLanguage={() =>
-              setLanguage(language === "ur" ? "en" : "ur")
-            }
-            onEditBusinessName={openBusinessNameEditor}
-            onToggleTheme={() =>
-              setThemeMode(themeMode === "dark" ? "light" : "dark")
-            }
+            onOpenSettings={() => setSettingsVisible(true)}
           />
         </View>
         <View style={styles.body}>
           {screen === "dashboard" && (
             <DashboardScreen
+              currency={currency}
               language={language}
               t={t}
               transactions={transactions}
@@ -183,6 +210,7 @@ export function StockBookApp() {
           )}
           {screen === "stock" && (
             <StockScreen
+              currency={currency}
               stock={stock}
               transactions={transactions}
               language={language}
@@ -195,6 +223,7 @@ export function StockBookApp() {
           )}
           {screen === "history" && (
             <HistoryScreen
+              currency={currency}
               transactions={transactions}
               language={language}
               t={t}
@@ -208,6 +237,7 @@ export function StockBookApp() {
           {screen === "reports" && (
             <ReportsScreen
               transactions={transactions}
+              currency={currency}
               language={language}
               businessName={businessName}
               t={t}
@@ -225,6 +255,7 @@ export function StockBookApp() {
           <TransactionFormModal
             key={`${transactionType}-${editing?.id || "new"}`}
             visible
+            currency={currency}
             type={transactionType}
             editing={editing}
             transactions={transactions}
@@ -234,6 +265,24 @@ export function StockBookApp() {
             onSave={onSave}
           />
         )}
+        <SettingsModal
+          visible={settingsVisible}
+          businessName={businessName}
+          currency={currency}
+          currencyLoaded={currencyLoaded}
+          language={language}
+          themeMode={themeMode}
+          t={t}
+          onClose={() => setSettingsVisible(false)}
+          onSelectCurrency={onSelectCurrency}
+          onToggleLanguage={() =>
+            setLanguage(language === "ur" ? "en" : "ur")
+          }
+          onToggleTheme={() =>
+            setThemeMode(themeMode === "dark" ? "light" : "dark")
+          }
+          onEditBusinessName={openBusinessNameEditor}
+        />
         <BusinessNameSetupModal
           key={`${businessNameEditorVisible ? "edit" : "setup"}-${businessNameEditorSession}`}
           visible={

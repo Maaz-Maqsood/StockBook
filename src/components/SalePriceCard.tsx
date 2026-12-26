@@ -1,15 +1,21 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
+import type { CurrencyCode } from "../data/currencies";
 import { displayItemName, type Translate } from "../data/translations";
 import type { Language, SalePriceItem } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
-import { formatDisplayDate, formatPKR } from "../utils/ledger";
+import { formatCurrency, formatDisplayDate } from "../utils/ledger";
 import { urduFontFamily } from "../theme/typography";
 
-type Props = { item: SalePriceItem; language: Language; t: Translate };
+type Props = {
+  item: SalePriceItem;
+  currency: CurrencyCode;
+  language: Language;
+  t: Translate;
+};
 
-export function SalePriceCard({ item, language, t }: Props) {
+export function SalePriceCard({ item, currency, language, t }: Props) {
   const { colors } = useTheme();
   const styles = useThemeStyles(createStyles);
   const isUrdu = language === "ur";
@@ -32,7 +38,7 @@ export function SalePriceCard({ item, language, t }: Props) {
           </Text>
         </View>
         <Text style={styles.average}>
-          {formatPKR(item.averageRatePerUnit)}
+          {formatCurrency(item.averageRatePerUnit, currency)}
         </Text>
       </View>
       <View style={styles.records}>
@@ -41,7 +47,7 @@ export function SalePriceCard({ item, language, t }: Props) {
             <Text style={styles.date}>{formatDisplayDate(record.date)}</Text>
             <View style={styles.rateGroup}>
               <Text style={[styles.rate, isUrdu && styles.rtlText]}>
-                {formatPKR(record.ratePerUnit)} / {t("unit")}
+                {formatCurrency(record.ratePerUnit, currency)} / {t("unit")}
               </Text>
               {record.changePerUnit !== null && (
                 <Text
@@ -64,7 +70,7 @@ export function SalePriceCard({ item, language, t }: Props) {
                     : record.changePerUnit < 0
                       ? "−"
                       : ""}
-                  {formatPKR(Math.abs(record.changePerUnit))}
+                  {formatCurrency(Math.abs(record.changePerUnit), currency)}
                 </Text>
               )}
             </View>

@@ -3,12 +3,15 @@ import type {
   TradeTransaction,
   Transaction,
 } from "../types/ledger";
+import type { CurrencyCode } from "../data/currencies";
+import { isCurrencyCode } from "../data/currencies";
 import { normalizeDate } from "./ledger";
 
 export type LedgerBackup = {
   transactions: Transaction[];
   minimumStockLevels: Record<string, number>;
   businessName?: string;
+  currency?: CurrencyCode;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -141,7 +144,8 @@ export function parseLedgerBackup(json: string): LedgerBackup {
     !Array.isArray(value.transactions) ||
     !isRecord(value.minimumStockLevels) ||
     Object.keys(value.minimumStockLevels).length > 100_000 ||
-    ("businessName" in value && typeof value.businessName !== "string")
+    ("businessName" in value && typeof value.businessName !== "string") ||
+    ("currency" in value && !isCurrencyCode(value.currency))
   ) {
     throw new Error("Unsupported or invalid StockBook backup.");
   }
@@ -171,6 +175,9 @@ export function parseLedgerBackup(json: string): LedgerBackup {
       throw new Error("Backup contains an invalid business name.");
     }
     backup.businessName = businessName;
+  }
+  if (isCurrencyCode(value.currency)) {
+    backup.currency = value.currency;
   }
   return backup;
 }

@@ -1,17 +1,19 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import type { CurrencyCode } from "../data/currencies";
 import { displayItemName, type Translate } from "../data/translations";
 import type { Language, Transaction } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import {
   formatDisplayDate,
-  formatPKR,
+  formatCurrency,
   formatUnitQuantity,
 } from "../utils/ledger";
 import { urduFontFamily } from "../theme/typography";
 
 type Props = {
+  currency: CurrencyCode;
   transaction: Transaction;
   language: Language;
   t: Translate;
@@ -21,6 +23,7 @@ type Props = {
 };
 
 export function TransactionRow({
+  currency,
   transaction,
   language,
   t,
@@ -82,7 +85,7 @@ export function TransactionRow({
             ) : (
               <Text style={[styles.amount, !purchase && styles.saleAmount]}>
                 {purchase ? "+" : "−"}
-                {formatPKR(transaction.amount)}
+                {formatCurrency(transaction.amount, currency)}
               </Text>
             )}
           </View>
@@ -102,7 +105,7 @@ export function TransactionRow({
                   t("unit"),
                   t("units"),
                 )}{" "}
-                · {formatPKR(transaction.ratePerUnit)} / {t("unit")} ·{" "}
+                · {formatCurrency(transaction.ratePerUnit, currency)} / {t("unit")} ·{" "}
                 {formatDisplayDate(transaction.date)}
               </>
             )}
@@ -115,7 +118,7 @@ export function TransactionRow({
                 isUrdu && styles.rtlText,
               ]}
             >
-              {t("profitLoss")}: {formatPKR(profit)}
+              {t("profitLoss")}: {formatCurrency(profit, currency)}
             </Text>
           )}
         </View>

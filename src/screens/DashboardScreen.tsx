@@ -11,6 +11,7 @@ import { InsightsCard } from "../components/InsightsCard";
 import { SalePriceCard } from "../components/SalePriceCard";
 import { SectionHeading } from "../components/SectionHeading";
 import { TransactionRow } from "../components/TransactionRow";
+import type { CurrencyCode } from "../data/currencies";
 import type { Translate } from "../data/translations";
 import type {
   Language,
@@ -23,9 +24,10 @@ import type {
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
-import { calculateSaleProfit, formatNumber, formatPKR } from "../utils/ledger";
+import { calculateSaleProfit, formatCurrency, formatNumber } from "../utils/ledger";
 
 type Props = {
+  currency: CurrencyCode;
   language: Language;
   t: Translate;
   transactions: Transaction[];
@@ -39,6 +41,7 @@ type Props = {
 };
 
 export function DashboardScreen({
+  currency,
   language,
   t,
   transactions,
@@ -111,7 +114,7 @@ export function DashboardScreen({
                 style={styles.heroValue}
                 numberOfLines={1}
               >
-                {formatPKR(totalValue)}
+                {formatCurrency(totalValue, currency)}
               </Text>
             </View>
             <View style={styles.heroValueBlock}>
@@ -189,6 +192,7 @@ export function DashboardScreen({
       <InsightsCard
         transactions={transactions}
         salePriceIndex={salePriceIndex}
+        currency={currency}
         language={language}
         t={t}
       />
@@ -203,6 +207,7 @@ export function DashboardScreen({
           <InventoryCard
             key={item.item}
             item={item}
+            currency={currency}
             language={language}
             t={t}
             compact
@@ -227,6 +232,7 @@ export function DashboardScreen({
           <SalePriceCard
             key={item.item}
             item={item}
+            currency={currency}
             language={language}
             t={t}
           />
@@ -257,6 +263,7 @@ export function DashboardScreen({
         <TransactionRow
           key={transaction.id}
           transaction={transaction}
+          currency={currency}
           language={language}
           t={t}
           profit={

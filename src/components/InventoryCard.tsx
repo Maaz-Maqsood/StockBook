@@ -1,13 +1,15 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import type { CurrencyCode } from "../data/currencies";
 import { displayItemName, type Translate } from "../data/translations";
 import type { Language, StockItem } from "../types/ledger";
 import type { ThemeColors } from "../theme/colors";
 import { useTheme, useThemeStyles } from "../theme/ThemeContext";
 import { urduFontFamily } from "../theme/typography";
-import { formatPKR, formatUnitQuantity } from "../utils/ledger";
+import { formatCurrency, formatUnitQuantity } from "../utils/ledger";
 
 type Props = {
+  currency: CurrencyCode;
   item: StockItem;
   language: Language;
   t: Translate;
@@ -18,6 +20,7 @@ type Props = {
 };
 
 export function InventoryCard({
+  currency,
   item,
   language,
   t,
@@ -58,7 +61,7 @@ export function InventoryCard({
             {t("stockValue")}
           </Text>
           <Text style={styles.value}>
-            {formatPKR(item.quantity * item.averageCostPerUnit)}
+            {formatCurrency(item.quantity * item.averageCostPerUnit, currency)}
           </Text>
         </View>
       </View>
@@ -66,18 +69,21 @@ export function InventoryCard({
         <Price
           label={t("averagePerUnit")}
           value={item.averageCostPerUnit}
+          currency={currency}
           language={language}
         />
         <View style={styles.divider} />
         <Price
           label={t("averagePerTenUnits")}
           value={item.averageCostPerUnit * 10}
+          currency={currency}
           language={language}
         />
         <View style={styles.divider} />
         <Price
           label={t("averagePerHundredUnits")}
           value={item.averageCostPerUnit * 100}
+          currency={currency}
           language={language}
         />
       </View>
@@ -120,10 +126,12 @@ export function InventoryCard({
 function Price({
   label,
   value,
+  currency,
   language,
 }: {
   label: string;
   value: number;
+  currency: CurrencyCode;
   language: Language;
 }) {
   const styles = useThemeStyles(createStyles);
@@ -132,7 +140,7 @@ function Price({
       <Text style={[styles.priceLabel, language === "ur" && styles.rtlText]}>
         {label}
       </Text>
-      <Text style={styles.priceValue}>{formatPKR(value)}</Text>
+      <Text style={styles.priceValue}>{formatCurrency(value, currency)}</Text>
     </View>
   );
 }

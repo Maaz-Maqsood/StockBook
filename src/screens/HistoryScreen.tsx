@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { SectionHeading } from "../components/SectionHeading";
 import { TransactionRow } from "../components/TransactionRow";
+import type { CurrencyCode } from "../data/currencies";
 import type { Translate } from "../data/translations";
 import type {
   Language,
@@ -22,6 +23,7 @@ import { calculateSaleProfit, normalizeDate } from "../utils/ledger";
 import { useMemo, useState } from "react";
 
 type Props = {
+  currency: CurrencyCode;
   transactions: Transaction[];
   language: Language;
   t: Translate;
@@ -33,6 +35,7 @@ type Props = {
 };
 
 export function HistoryScreen({
+  currency,
   transactions,
   language,
   t,
@@ -214,6 +217,7 @@ export function HistoryScreen({
         <TransactionRow
           key={transaction.id}
           transaction={transaction}
+          currency={currency}
           language={language}
           t={t}
           profit={
