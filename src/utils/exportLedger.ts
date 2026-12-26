@@ -1,4 +1,5 @@
 import type { Transaction } from "../types/ledger";
+import { createExportFilename } from "./exportFilename";
 import { saveFile } from "./saveFile";
 
 type ExportFormat = "csv" | "json";
@@ -14,7 +15,7 @@ export async function exportLedger(
   minimumLevels: Record<string, number>,
   businessName: string,
 ) {
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const exportDate = new Date().toISOString().slice(0, 10);
   if (format === "csv") {
     const rows = [
       [
@@ -58,7 +59,13 @@ export async function exportLedger(
       ),
     ];
     const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\r\n");
-    await saveFile(`stockbook-ledger-${stamp}.csv`, csv, "text/csv");
+    const filename = createExportFilename(
+      "Ledger",
+      businessName,
+      exportDate,
+      "csv",
+    );
+    await saveFile(filename, csv, "text/csv");
     return;
   }
 
@@ -74,5 +81,11 @@ export async function exportLedger(
     null,
     2,
   );
-  await saveFile(`stockbook-backup-${stamp}.json`, backup, "application/json");
+  const filename = createExportFilename(
+    "Backup",
+    businessName,
+    exportDate,
+    "json",
+  );
+  await saveFile(filename, backup, "application/json");
 }

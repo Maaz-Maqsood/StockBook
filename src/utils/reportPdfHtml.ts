@@ -1,5 +1,6 @@
 import type { Translate } from "../data/translations";
 import type { Language, Transaction } from "../types/ledger";
+import { createExportFilename } from "./exportFilename";
 import { formatInputDate, formatPKR, formatUnitQuantity } from "./ledger";
 
 export type ReportSummary = {
@@ -20,6 +21,7 @@ type ReportPdfInput = {
   language: Language;
   summary: ReportSummary;
   t: Translate;
+  filename: string;
 };
 
 function escapeHtml(value: string) {
@@ -50,6 +52,7 @@ export function buildReportPdfHtml({
   language,
   summary,
   t,
+  filename,
 }: ReportPdfInput) {
   const isUrdu = language === "ur";
   const entries = [...summary.entries].sort((a, b) =>
@@ -88,13 +91,14 @@ export function buildReportPdfHtml({
     : `<tr><td class="empty" colspan="6">${valueHtml(t("reportNoTransactions"))}</td></tr>`;
   const period = `${formatInputDate(summary.start)} – ${formatInputDate(summary.end)}`;
   const displayBusinessName = businessName.trim() || t("brand");
+  const documentTitle = filename.replace(/\.pdf$/i, "");
 
   return `<!doctype html>
 <html lang="${isUrdu ? "ur" : "en"}" dir="${isUrdu ? "rtl" : "ltr"}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${valueHtml(t("reports"))} · ${valueHtml(displayBusinessName)}</title>
+    <title>${valueHtml(documentTitle)}</title>
     <style>
       @page { size: A4; margin: 14mm; }
       * { box-sizing: border-box; }
@@ -323,4 +327,16 @@ export function buildReportPdfHtml({
     </main>
   </body>
 </html>`;
+}
+
+export function createReportPdfFilename(
+  businessName: string,
+  exportDate: string,
+) {
+  return createExportFilename(
+    "Report",
+    businessName,
+    exportDate,
+    "pdf",
+  );
 }

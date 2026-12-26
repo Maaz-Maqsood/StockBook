@@ -7,7 +7,7 @@ export async function saveFile(
   mimeType: string,
 ) {
   const file = new File(Paths.cache, filename);
-  file.create();
+  file.create({ overwrite: true });
   await file.write(content);
 
   if (!(await Sharing.isAvailableAsync())) {

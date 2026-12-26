@@ -1,11 +1,12 @@
 import { Platform } from "react-native";
+import { File } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 
-function printHtmlOnWeb(html: string, title: string) {
+function printHtmlOnWeb(html: string, filename: string) {
   return new Promise<void>((resolve, reject) => {
     const frame = document.createElement("iframe");
-    frame.title = title;
+    frame.title = filename;
     frame.style.position = "fixed";
     frame.style.right = "0";
     frame.style.bottom = "0";
@@ -20,6 +21,7 @@ function printHtmlOnWeb(html: string, title: string) {
         reject(new Error("Could not open the report print view."));
         return;
       }
+      printWindow.document.title = filename.replace(/\.pdf$/i, "");
       printWindow.addEventListener(
         "afterprint",
         () => {
@@ -41,9 +43,9 @@ function printHtmlOnWeb(html: string, title: string) {
   });
 }
 
-export async function exportReportPdf(html: string, dialogTitle: string) {
+export async function exportReportPdf(html: string, filename: string) {
   if (Platform.OS === "web") {
-    printHtmlOnWeb(html, dialogTitle);
+    printHtmlOnWeb(html, filename);
     return;
   }
 
@@ -51,9 +53,14 @@ export async function exportReportPdf(html: string, dialogTitle: string) {
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error("Sharing generated PDF files is not available.");
   }
-  await Sharing.shareAsync(uri, {
+  const pdf = new File(uri);
+  const safeFilename = filename.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_");
+  await pdf.move(new File(pdf.parentDirectory, safeFilename), {
+    overwrite: true,
+  });
+  await Sharing.shareAsync(pdf.uri, {
     UTI: ".pdf",
     mimeType: "application/pdf",
-    dialogTitle,
+    dialogTitle: safeFilename,
   });
 }

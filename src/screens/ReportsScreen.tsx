@@ -23,7 +23,11 @@ import {
   normalizeDate,
   today,
 } from "../utils/ledger";
-import { buildReportPdfHtml, type ReportSummary } from "../utils/reportPdfHtml";
+import {
+  buildReportPdfHtml,
+  createReportPdfFilename,
+  type ReportSummary,
+} from "../utils/reportPdfHtml";
 import { exportReportPdf } from "../utils/reportPdf";
 
 type Props = {
@@ -100,13 +104,18 @@ export function ReportsScreen({
     if (!summary || pdfExporting) return;
     setPdfExporting(true);
     try {
+      const filename = createReportPdfFilename(
+        businessName,
+        today(),
+      );
       const html = buildReportPdfHtml({
         businessName,
         language,
         summary,
         t,
+        filename,
       });
-      await exportReportPdf(html, `${businessName || t("brand")} · ${t("reports")}`);
+      await exportReportPdf(html, filename);
     } catch (error) {
       console.error("Could not export report PDF.", error);
       Alert.alert(t("pdfExportErrorTitle"), t("pdfExportErrorMessage"));
